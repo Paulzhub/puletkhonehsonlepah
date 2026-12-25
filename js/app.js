@@ -137,7 +137,7 @@ let last = null;
 addEventListener('pointermove', e => {
   scene?.point(e.clientX, e.clientY, true);
   const held = e.pointerType !== 'mouse' || e.buttons;
-  if (last && view === 'home' && !body.classList.contains('hands')) scene?.spin((e.clientX - last[0]) * (held ? .018 : .003));
+  if (last && view === 'home' && !body.classList.contains('hands')) scene?.spin((e.clientX - last[0]) * (held ? .018 : reduced() ? 0 : .003));
   last = [e.clientX, e.clientY];
 }, { passive: true });
 addEventListener('pointerdown', e => { last = [e.clientX, e.clientY]; scene?.point(e.clientX, e.clientY, true); if (view !== 'home' && !e.target.closest('button,input,textarea,label')) scene?.burst(e.clientX, e.clientY); }, { passive: true });

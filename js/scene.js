@@ -649,6 +649,7 @@ window.makeScene = function (canvas, reduced) {
     dt = Math.min(dt, .05);
     const still = reduced();
     if (!still) { U.uTime.value += dt; if (!api.hold) U.uSpin.value += (.12 + spinV) * dt; }
+    else if (!api.hold) U.uSpin.value += spinV * dt;   // with reduced motion the tree turns only when a finger turns it
     spinV *= Math.exp(-dt * 1.7);
     U.uScroll.value += (scrollTo - U.uScroll.value) * (1 - Math.exp(-dt * 6));
     U.uVel.value *= Math.exp(-dt * 2.5);
