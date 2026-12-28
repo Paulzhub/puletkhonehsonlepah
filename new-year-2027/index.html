@@ -59,7 +59,11 @@ SONLEPAHTE NEW YEAR</p>
     <a id="back" class="pill" href="../">Back to today</a>
     <p id="greet" aria-hidden="true">Happy New Year,<br>Pu Letkhoneh Sonlepahte</p>
   </div>
-  <div id="slot" aria-hidden="true"><span id="hint">Tap a lantern, or drag to turn them</span></div>
+  <div id="slot">
+    <span id="hint" aria-hidden="true">Tap a lantern, or drag to turn them</span>
+    <button type="button" id="peek" class="pill">Come closer and look around</button>
+    <button type="button" id="still" class="round" aria-label="Pause the moving scene"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="a" d="M9 6v12M15 6v12"/><path class="b" d="M8.500 5.500v13l10-6.500z"/></svg></button>
+  </div>
   <div class="menu">
     <button type="button" class="goal" id="goal" aria-haspopup="dialog">
       <span class="now"><b id="goal-n">Shared goal</b><span id="goal-next">See how it works</span></span>
@@ -91,7 +95,7 @@ SONLEPAHTE NEW YEAR</p>
     <form id="form" novalidate autocomplete="off">
       <h2 id="wish-title" tabindex="-1">Leave a wish</h2>
       <label for="from">Your first name</label>
-      <input id="from" name="from" maxlength="30" autocomplete="given-name" autocapitalize="words" enterkeyhint="next" aria-describedby="from-err">
+      <input id="from" name="from" aria-required="true" maxlength="30" autocomplete="given-name" autocapitalize="words" enterkeyhint="next" aria-describedby="from-err">
       <p class="err" id="from-err" role="alert"></p>
       <fieldset>
         <legend>Who is it for?</legend>
@@ -103,11 +107,11 @@ SONLEPAHTE NEW YEAR</p>
       </fieldset>
       <div id="friend">
         <label for="to">Their first name</label>
-        <input id="to" name="to" maxlength="30" autocapitalize="words" enterkeyhint="next" aria-describedby="to-err">
+        <input id="to" name="to" aria-required="true" maxlength="30" autocapitalize="words" enterkeyhint="next" aria-describedby="to-err">
         <p class="err" id="to-err" role="alert"></p>
       </div>
       <div class="row"><label for="text">Your wish</label><span id="left" aria-hidden="true">240</span></div>
-      <textarea id="text" name="text" maxlength="240" rows="4" aria-describedby="text-err note"></textarea>
+      <textarea id="text" name="text" aria-required="true" maxlength="240" rows="4" aria-describedby="text-err note"></textarea>
       <p class="err" id="text-err" role="alert"></p>
       <p id="note">Anyone with the link to this site can read your wish. Leave out surnames, phone numbers and addresses.</p>
       <p class="err" id="send-err" role="alert"></p>
@@ -124,6 +128,7 @@ SONLEPAHTE NEW YEAR</p>
 </section>
 
 <section id="wishes" class="view" aria-label="The wishes" inert>
+  <h2 class="sr">The wishes</h2>
   <div id="find">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></svg>
     <input id="q" type="search" maxlength="30" placeholder="Search a first name" aria-label="Search wishes by first name" autocomplete="off" enterkeyhint="search">
@@ -131,7 +136,7 @@ SONLEPAHTE NEW YEAR</p>
   <p id="tell" role="status"></p>
   <div id="deck" tabindex="0" role="group" aria-label="Wishes"></div>
   <div id="empty" hidden>
-    <h2></h2><p></p><button type="button" class="cta"></button>
+    <h2 tabindex="-1"></h2><p></p><button type="button" class="cta"></button>
   </div>
   <div id="deckbar">
     <button type="button" id="mode" class="pill">List</button>
@@ -145,7 +150,7 @@ SONLEPAHTE NEW YEAR</p>
 <section id="lanterns" class="view" aria-label="Wish lanterns" inert>
   <div id="far" aria-hidden="true"></div>
   <div id="near"></div>
-  <div id="lan-top"><h2>Wish lanterns</h2><p id="lan-tell">Tap a lantern to read its wish</p></div>
+  <div id="lan-top"><h2 tabindex="-1">Wish lanterns</h2><p id="lan-tell">Tap a lantern to read its wish</p></div>
   <div id="lan-bar"><button type="button" id="lan-stop" class="pill">Pause</button><button type="button" id="lan-wish" class="pill">Send up a lantern</button></div>
 </section>
 
@@ -162,7 +167,7 @@ SONLEPAHTE NEW YEAR</p>
 <button type="button" id="tag" class="pill"></button>
 <p id="round" class="pill" aria-hidden="true">Drag sideways to look all the way round</p>
 <div id="writebar"><span>Write a name with your finger</span><div><button type="button" id="wipe-ink" class="pill" disabled>Clear</button><button type="button" id="save-ink" class="pill" disabled>Save</button><button type="button" id="share-ink" class="pill" disabled>Share</button></div></div>
-<div id="cheer" role="status"><b></b><span></span></div>
+<div id="cheer" aria-hidden="true"><b></b><span></span></div>
 <p id="say" role="status"></p>
 
 <dialog id="how" aria-labelledby="how-title">

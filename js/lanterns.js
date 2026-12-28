@@ -75,7 +75,7 @@ let clock = 0;
 hooks.frame.push(t => {
   const dt = Math.min(.05, t - then); then = t;
   if (App.view !== 'lanterns' || !cols.length) return;
-  const run = paused || reduced() || box.open || $('pic').open ? 0 : 1;
+  const run = paused || near.querySelector('.lantern:focus-visible') || reduced() || box.open || $('pic').open ? 0 : 1;
   clock += dt * run; lift *= Math.exp(-dt * 1.1); glide *= Math.exp(-dt * 2.6);
   if (drag) glide = 0;
   for (const c of cols) c.at = Math.max(-innerHeight * .6, c.at + (c.v + lift * 520) * dt * run + glide * dt);

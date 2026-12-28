@@ -1,7 +1,7 @@
 /* The shared goals, the countdown to the new year, the fireworks and the golden lantern. */
 {
 const $ = id => document.getElementById(id), body = document.body;
-const { hooks, D, reduced } = App;
+const { hooks, D, reduced, resting } = App;
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 const many = n => `${n} ${n === 1 ? 'wish' : 'wishes'}`;
 
@@ -9,7 +9,7 @@ const many = n => `${n} ${n === 1 ? 'wish' : 'wishes'}`;
 let cheerTimer;
 App.cheer = (title, text = '', ms = 6000) => {
   const c = $('cheer'); clearTimeout(cheerTimer);
-  c.children[0].textContent = title; c.children[1].textContent = text;
+  App.say(text ? `${title}. ${text}` : title); c.children[0].textContent = title; c.children[1].textContent = text;
   gsap.fromTo(c, { y: 24 }, { y: 0, autoAlpha: 1, duration: D(.7), ease: 'power3.out', overwrite: true });
   cheerTimer = setTimeout(hideCheer, ms);
 };
@@ -21,7 +21,7 @@ const inView = () => App.ready && App.view === 'home' && !body.classList.contain
 const free = () => inView() && !body.classList.contains('touring');
 function pump() { if (queue.length && free() && performance.now() > restUntil) { restUntil = performance.now() + 7500; queue.shift()(); } }
 function volley(n, gap = .55) { for (let i = 0; i < n; i++) gsap.delayedCall(i * gap, () => { if (inView()) App.scene?.firework(); }); }
-function flash(k = 1) { const s = App.scene; if (s && !reduced()) gsap.timeline().to(s.U.uFlash, { value: k, duration: .5 }).to(s.U.uFlash, { value: 0, duration: 2.2 }); }
+function flash(k = 1) { const s = App.scene; if (s && !resting()) gsap.timeline().to(s.U.uFlash, { value: k, duration: .5 }).to(s.U.uFlash, { value: 0, duration: 2.2 }); }
 
 /* ---------- shared goals ---------- */
 /* `next` finishes "2 more ..."; `show` turns the effect on */
@@ -107,7 +107,7 @@ function midnight() {
   if (!s) return;
   restUntil = performance.now() + 20000;
   flash(1.4); to(s.U.uGold, 1, 3);
-  if (!reduced()) {
+  if (!resting()) {
     const [x, y] = s.crossAt; s.firework(x, y + .6, 3, 0); s.firework(x, y + .6, 2.1, 1);
     gsap.fromTo(s.U.uStar, { value: 1.8 }, { value: lit > 0 ? 1 : 0, duration: 7, ease: 'power1.in' });
     gsap.delayedCall(.9, () => volley(24, .55));
@@ -133,7 +133,7 @@ let bursting = false;
 function setBurst(on) { bursting = on; $('fireworks').setAttribute('aria-pressed', on); }
 $('fireworks').onclick = () => {
   if (bursting || !App.scene) return;
-  if (reduced()) return App.cheer('Fireworks are resting', 'Your phone is set to reduce motion', 3500);
+  if (resting()) return App.cheer('Fireworks are resting', reduced() ? 'Your phone is set to reduce motion' : 'Press play beside the hill first', 5000);
   setBurst(true); flash(.5);
   [7, 5, 6, 3, 4, 1].forEach((n, i) => App.chime(n, i * .3, .07));
   volley(7, .5); gsap.delayedCall(5.5, setBurst, [false]);
