@@ -40,13 +40,13 @@ $('sound').onclick = () => {
   if (on) try { audio ??= new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) { on = false; }
   $('sound').setAttribute('aria-pressed', on);
   $('sound').setAttribute('aria-label', on ? 'Turn chimes off' : 'Turn chimes on');
-  $('say').textContent = on ? 'Chimes on' : 'Chimes off';
+  
   chime(3); chime(5, .12);
 };
 
 /* ---------- "free" play: the page steps aside for the cross or the writing ---------- */
 /* The phone's Back button leaves the close-up or the writing, not the site: each adds a step to the history, taken away again when it closes. */
-let mode = '';
+let mode = '', from = null;                            // from: the button that brought a keyboard closer in
 function setMode(m, moving) {                            // moving: Back, or a page that is opening, looks after the history
   if (m === mode) return;
   const was = mode; mode = m;
@@ -57,6 +57,8 @@ function setMode(m, moving) {                            // moving: Back, or a p
   body.classList.toggle('hands', m === 'write');
   hideHint();
   run('mode', m, was);
+  if (m === 'write') App.focusOn($('close'));
+  else if (!m && App.view === 'home') { const b = was === 'write' ? $('write') : from; from = null; setTimeout(() => { if (App.view === 'home' && (App.lost() || document.activeElement === $('close'))) App.focusOn(b || App.haven()); }, 60); }
   const s = App.scene;
   gsap.to($('close'), { autoAlpha: m ? 1 : 0, scale: m ? 1 : .4, rotation: m ? 0 : -90, duration: D(.5), overwrite: true });
   gsap.to($('theme'), { x: m ? 0 : 58, duration: D(.5), overwrite: 'auto' });
@@ -94,7 +96,8 @@ $('wipe-ink').onclick = blowAway;
 const down = new Map();
 let pinch = null, start = null, lastTap = { t: 0 };
 home.addEventListener('pointerdown', e => {
-  if (e.target.closest('button') || !App.scene || body.classList.contains('finale')) return;
+  if (e.target.closest('button') || !App.scene || body.classList.contains('finale') || document.documentElement.classList.contains('enlarged')) return;
+  if (down.size && !mode && e.target.closest('.intro,.menu')) return;   // two fingers on the words enlarge the page instead
   if (mode === 'write') { if (down.size) return; down.set(e.pointerId, [e.clientX, e.clientY]); App.scene.inkUp(); run('ink', 'down'); pen(e); return; }
   App.scene.hold = false;
   down.set(e.pointerId, [e.clientX, e.clientY]); App.scene.gripped = true;
@@ -153,8 +156,24 @@ function zoomTo(x, y) {
 let turned = false;
 function orbitHint() {
   if (turned) return;
-  gsap.delayedCall(D(1.2), () => { if (mode !== 'zoom' || turned || App.scene.hold) return; $('say').textContent = 'Drag sideways to look all the way round'; gsap.timeline().to($('round'), { autoAlpha: 1, duration: D(.5) }).to($('round'), { autoAlpha: 0, duration: D(.5) }, 4); });
+  gsap.delayedCall(D(1.2), () => { if (mode !== 'zoom' || turned || App.scene.hold) return; App.say('Drag sideways, or use the left and right arrow keys, to look all the way round'); gsap.timeline().to($('round'), { autoAlpha: 1, duration: D(.5) }).to($('round'), { autoAlpha: 0, duration: D(.5) }, 4); });
 }
+/* The same for a keyboard: a button comes closer, and the up and down arrows go from one named lantern to the next, and to the golden one */
+$('peek').onclick = () => {
+  if (!App.scene) return;
+  const r = $('slot').getBoundingClientRect(); from = $('peek'); turned = true;
+  zoomTo(r.left + r.width / 2, r.top + r.height / 2); App.focusOn($('close'));
+  App.say('Closer in. The left and right arrow keys look all the way round. The up and down arrow keys go through the lanterns. Escape goes back');
+};
+let lamp = -1;
+addEventListener('keydown', e => {
+  if (mode !== 'zoom' || App.view !== 'home' || document.querySelector('dialog[open]') || e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+  const s = App.scene, all = Array.from({ length: s.lanterns + 1 }, (_, i) => i).filter(i => i === s.secret || s.nameAt(i)); e.preventDefault();
+  lamp = (lamp + (e.key === 'ArrowDown' ? 1 : -1) + all.length) % all.length; if (!(lamp >= 0)) lamp = 0;
+  const i = all[lamp], name = s.nameAt(i); s.ring(i, .8); chime(i);
+  if (i === s.secret) App.tag('Open the golden lantern', () => run('secret')); else run('lantern', name);
+  App.focusOn($('tag'));
+});
 addEventListener('keydown', e => { if (mode === 'zoom' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); turned = true; App.scene.orbit(e.key === 'ArrowLeft' ? -.08 : .08); } });
 
 /* ---------- a quick swipe sets the lanterns swinging ---------- */
@@ -178,7 +197,7 @@ const Tilt = window.DeviceOrientationEvent, look = $('look');
 if (Tilt && matchMedia('(pointer:coarse)').matches) {
   if (Tilt.requestPermission && /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)) {   // an iPhone asks first, and only after a tap
     look.hidden = reduced(); App.tilts = reduced() ? '' : 'ask';
-    look.onclick = async () => { let ok = ''; try { ok = await Tilt.requestPermission(); } catch (e) {} look.hidden = true; App.tilts = ''; run('tilt', ok); if (ok === 'granted') { addEventListener('deviceorientation', tilted); App.cheer?.('Tilt your phone', 'Look around the hilltop', 3000); } };
+    look.onclick = async () => { let ok = ''; try { ok = await Tilt.requestPermission(); } catch (e) {} look.hidden = true; App.tilts = ''; if (App.lost() && !App.touring) App.focusOn($('write')); run('tilt', ok); if (ok === 'granted') { addEventListener('deviceorientation', tilted); App.cheer?.('Tilt your phone', 'Look around the hilltop', 3000); } };
   } else addEventListener('deviceorientation', tilted);
 }
 

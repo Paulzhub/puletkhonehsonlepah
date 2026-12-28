@@ -64,8 +64,9 @@ form.addEventListener('submit', async e => {
     $('send-err').textContent = err.why === 'event' ? 'New Year wishes are not open yet. Your words are kept on this phone, so try again soon.' : err.why === 'busy' ? 'Many wishes are arriving at once. Yours is still here, so please try again in a minute.' : navigator.onLine ? 'Your wish was not sent. Your words are still here, so please try again.' : 'You are offline. Your words are kept here, so send them when you are back online.';
   }
   sending(false);
+  if ($('send-err').textContent && App.view === 'wish') App.focusOn($('send'));
 });
-function flip(sent) { form.hidden = sent; $('sent').hidden = !sent; $('wish').scrollTop = 0; if (sent) $('sent').querySelector('h2').focus({ preventScroll: true }); }
+function flip(sent) { form.hidden = sent; $('sent').hidden = !sent; $('wish').scrollTop = 0; if (sent) App.focusOn($('sent').querySelector('h2')); }
 /* A note to send in any chat app, so the person knows a wish is waiting. The link opens this occasion, also after it has become a memory. */
 const tellName = w => w.to ? `Tell ${w.to}` : 'Tell the family';
 async function tellThem(w, b) {
@@ -74,7 +75,7 @@ async function tellThem(w, b) {
     if (navigator.share) return await navigator.share({ text, url });
     await navigator.clipboard.writeText(`${text} ${url}`); b.textContent = 'Copied, now paste it in a chat';
   } catch (e) { if (e.name === 'AbortError') return; b.textContent = 'Copy the link from the address bar'; }
-  setTimeout(() => { b.textContent = tellName(w); }, 3500);
+  App.say(b.textContent); setTimeout(() => { b.textContent = tellName(w); }, 3500);
 }
 $('see').onclick = () => { filter(''); App.open('wishes'); };
 $('again').onclick = () => { flip(false); F.text.focus(); };
@@ -92,7 +93,7 @@ function reveal(w) {
     .add(() => { App.fanfare(); s.burst(innerWidth / 2, innerHeight / 2); }, D(1.5))
     .to(k.on, { value: 1, duration: D(1.3), ease: 'power1.inOut' }, D(1.4))
     .to(s.U.uFlash, { value: .8, duration: D(.6) }, D(1.5)).to(s.U.uFlash, { value: 0, duration: D(1.6) }, '>');
-  tag(`${w.from}, your lantern is in the sky`, () => readOne(w), 20000, w);
+  tag(`${w.from}, your lantern is in the sky`, () => readOne(w), 20000, `Your wish was sent. ${w.from}, your lantern is in the sky`, w); App.focusOn($('tag'));
   const back = () => {
     clearTimeout(homeTimer); hooks['zoomed-out'].splice(hooks['zoomed-out'].indexOf(back), 1);
     t.kill(); k.on.value = 1; s.U.uFlash.value = 0;
@@ -103,31 +104,39 @@ function reveal(w) {
 }
 /* The small button that names a wish, under the cross. After sending, a second one above it tells the person. */
 let tagTimer;
-function tag(text, act, ms = 9000, sent = null) {
+/* It stays while a keyboard is on it, and with `ms` 0 until it is used or the page changes. `aloud` is what a screen reader hears. `sent` is the wish just sent. */
+function tag(text, act, ms = 20000, aloud = text, sent = null) {
   clearTimeout(tagTimer);
-  $('tag').textContent = text;
+  $('tag').textContent = text; App.say(aloud);
   $('tag').onclick = act;
   placeTag();
   const them = $('tell-them'); gsap.killTweensOf(them); gsap.set(them, { autoAlpha: 0 });
   if (sent) { them.textContent = tellName(sent); them.onclick = () => tellThem(sent, them); gsap.to(them, { autoAlpha: 1, duration: D(.6), delay: D(2.4) }); }
   gsap.to($('tag'), { autoAlpha: 1, y: 0, duration: D(.6), overwrite: true });
-  tagTimer = setTimeout(hideTag, ms);
+  const later = () => { tagTimer = setTimeout(() => onTag() && document.activeElement.matches(':focus-visible') ? later() : hideTag(), ms); };
+  if (ms) later();
 }
 function placeTag() {
   const r = $('slot').getBoundingClientRect(), low = !body.classList.contains('free') && App.view === 'home';   // at home it sits at the foot of the hilltop, clear of the title
-  $('tag').style.cssText += low ? `;left:${r.left + 16}px;right:${innerWidth - r.right + 16}px;top:auto;bottom:${innerHeight - r.bottom + r.height * .012}px` : ';left:;right:;top:;bottom:';
+  $('tag').style.cssText += low ? `;left:${r.left + 62}px;right:${innerWidth - r.right + 62}px;top:auto;bottom:${innerHeight - r.bottom + r.height * .012}px` : ';left:;right:;top:;bottom:';
   if (low) gsap.to($('hint'), { autoAlpha: 0, duration: D(.3) });
-  $('tell-them').style.bottom = innerHeight - $('tag').offsetTop + 10 + 'px';
+  Object.assign($('tell-them').style, { left: $('tag').style.left, right: $('tag').style.right, maxWidth: low ? r.width - 32 + 'px' : '', bottom: innerHeight - $('tag').offsetTop + 10 + 'px' });
 }
-hooks.mode.push(() => { if (App.view === 'home' && +getComputedStyle($('tag')).opacity) placeTag(); });   // the close-up opens or closes under it
+App.tag = tag;
+hooks.mode.push(() => { if (!waiting && !App.scene?.hold) hideTag(); else if (App.view === 'home' && +getComputedStyle($('tag')).opacity) placeTag(); });   // the close-up opens or closes under it
 const readOne = w => { filter(''); jumpTo = w.id; App.open('wishes'); };
-function hideTag() { gsap.to($('tag'), { autoAlpha: 0, y: 16, duration: D(.4), overwrite: true }); gsap.to($('tell-them'), { autoAlpha: 0, duration: D(.4), overwrite: true }); }
+const onTag = () => [$('tag'), $('tell-them')].includes(document.activeElement);
+function hideTag() {
+  clearTimeout(tagTimer);
+  if (onTag() && App.view === 'home') { document.activeElement.blur(); App.focusOn(App.haven()); }
+  gsap.to($('tag'), { autoAlpha: 0, y: 16, duration: D(.4), overwrite: true }); gsap.to($('tell-them'), { autoAlpha: 0, duration: D(.4), overwrite: true });
+}
 hooks.lantern.push(name => { const w = all.find(x => same(x.from, name)); if (w) tag(`Read ${name}’s wish`, () => readOne(w)); });
 hooks.open.push(name => { hideTag(); if (name === 'wish') flip(false); });
 hooks.settle.push(name => {
   if (name === 'home') showWaiting();
-  else if (name === 'wish') $('wish-title').focus({ preventScroll: true });
-  else if (name === 'wishes') { if (App.finding) $('q').focus({ preventScroll: true }); else deck.focus({ preventScroll: true }); App.finding = false; }
+  else if (name === 'wish') App.focusOn($('wish-title'));
+  else if (name === 'wishes') { App.focusOn(App.finding ? $('q') : App.haven()); App.finding = false; }
 });
 function dress() {                                     // one lantern a sender, newest first
   const s = App.scene; if (!s || s.hold || body.classList.contains('free')) return;
@@ -153,7 +162,7 @@ function wrap(w, slide, c) {
     g.onclick = null; opened.add(w.id); store.set('puletkhonehsonlepah-opened', JSON.stringify([...opened].slice(-500))); wrapped.delete(w.id);
     const b = g.getBoundingClientRect();
     App.fanfare?.();
-    gsap.timeline({ onComplete: () => { g.remove(); slide.classList.remove('wrapped'); c.inert = false; c.tabIndex = -1; c.focus({ preventScroll: true }); } })
+    gsap.timeline({ onComplete: () => { g.remove(); slide.classList.remove('wrapped'); c.inert = false; c.tabIndex = -1; App.focusOn(c); } })
       .to(note, { opacity: 0, y: 14, duration: D(.35) }, 0)
       .to(seal, { scale: 1.5, opacity: 0, rotation: 40, duration: D(.5), ease: 'power2.in' }, 0)
       .to(across, { scaleX: 0, duration: D(.55), ease: 'power2.in' }, D(.3))
@@ -172,7 +181,7 @@ function giftsWaiting() {
   const mine = all.filter(w => isFor(w, me) && !opened.has(w.id)), k = mine.map(w => w.id).join();
   if (!mine.length || k === told) return;
   told = k;
-  tag(mine.length === 1 ? `${me}, a gift is waiting for you` : `${me}, ${mine.length} gifts are waiting for you`, () => { filter(me); jumpTo = mine[0].id; App.open('wishes'); }, 12000);
+  tag(mine.length === 1 ? `${me}, a gift is waiting for you` : `${me}, ${mine.length} gifts are waiting for you`, () => { filter(me); jumpTo = mine[0].id; App.open('wishes'); }, 0);
 }
 App.giftsWaiting = giftsWaiting;
 
@@ -186,7 +195,7 @@ $('del-yes').onclick = async () => {
     await Store.remove(w.id);
     all = all.filter(x => x.id !== w.id); showCount(); dress();
     if ($('del').open) $('del').close();
-    $('open-lantern').close(); draw(); $('say').textContent = 'Your wish was deleted';
+    $('open-lantern').close(); draw(); App.say('Your wish was deleted');
   } catch (e) {
     $('del-err').textContent = !navigator.onLine ? 'You are offline. Try again when you are back online.' : e.why === 'key' ? 'This phone can no longer delete that wish. Ask the person who shared this site to remove it.' : 'It was not deleted. Please try again.';
     $('del-yes').disabled = false; $('del-yes').textContent = 'Try again';
@@ -236,7 +245,7 @@ function heartsWaiting() {
   if (!fresh.length) return false;
   const n = fresh.reduce((s, w) => s + w.hearts - (seen[w.id] || 0), 0);
   store.set('puletkhonehsonlepah-hearts-' + window.SITE.event, JSON.stringify(Object.fromEntries(mine.map(w => [w.id, w.hearts]))));
-  tag(`Your ${fresh.length === 1 ? 'wish' : 'wishes'} got ${many(n)}`, () => readOne(fresh[0]), 12000);
+  tag(`Your ${fresh.length === 1 ? 'wish' : 'wishes'} got ${many(n)}`, () => readOne(fresh[0]), 0);
   return true;
 }
 App.wishes = { all: () => all, card: w => make(w, true) };
@@ -320,7 +329,9 @@ function where() {
   }
   index = i;
   if (App.view === 'wishes') gsap.set($('line'), { scaleX: (i + 1) / n });
-  $('prev').disabled = i === 0; $('next').disabled = i === n - 1;
+  const on = document.activeElement, last = i === n - 1;
+  $('prev').disabled = i === 0; $('next').disabled = last;
+  if (on === $('next') && last || on === $('prev') && !i) App.focusOn(deck);   // the button they were on has just gone out
   if (!$('q').value.trim()) $('tell').textContent = `${i + 1} of ${n}${common ? ' for everyone' : ''}`;
 }
 let was = 0;
@@ -377,9 +388,9 @@ function arrivals(list) {
   if (!list.length || App.view !== 'home' || document.hidden || body.classList.contains('free') || body.classList.contains('finale') || body.classList.contains('touring')) return;
   const come = list.slice(0, 5).reverse();
   come.forEach((w, i) => gsap.delayedCall(i * 1.6, () => { if (App.view === 'home' && !App.scene?.hold && App.scene?.arrive(w.from.trim())) App.chime?.(3 + i); }));
-  const w = list[0]; tag(list.length === 1 ? `A new wish from ${w.from}` : `${list.length} new wishes`, () => list.length === 1 ? readOne(w) : (filter(''), App.open('wishes')), 12000);
+  const w = list[0]; tag(list.length === 1 ? `A new wish from ${w.from}` : `${list.length} new wishes`, () => list.length === 1 ? readOne(w) : (filter(''), App.open('wishes')), 30000);
 }
-$('fresh').onclick = () => { $('fresh').hidden = true; draw(); };
+$('fresh').onclick = () => { $('fresh').hidden = true; draw(); App.focusOn(App.haven()); };
 showCount();
 const begin = setInterval(() => { if (!App.ready) return; clearInterval(begin); dress(); load(true); }, 200);
 setInterval(() => { if (App.ready && !document.hidden && Store.open) load(true); }, 45000);
