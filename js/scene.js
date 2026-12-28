@@ -75,14 +75,14 @@ window.makeScene = function (canvas, reduced) {
       o+=vec4(mix(vec3(.78,.86,1.),vec3(1.,.92,.78),hb)*st,st*.6);
       // the first light low in the sky
       float low=exp(-max(q.y+1.7,0.)*.62)*exp(-q.x*q.x*.022);
-      vec3 dawn=mix(vec3(.98,.74,.46),vec3(.50,.33,.24),uNight); float da=low*mix(.62,.50,uNight)*(1.+uStar*.25);
+      vec3 dawn=mix(vec3(.99,.68,.54),vec3(.74,.36,.27),uNight); float da=low*mix(.62,.50,uNight)*(1.+uStar*.25);
       o=vec4(dawn*da,da*mix(.85,.45,uNight))+o*(1.-da*.6);
       // three ridges, each nearer and darker, with mist lying between them
       for(int i=0;i<3;i++){
         float k=float(i), top=-1.75-.62*k+ridge(q.x+k*17.3+4.,.30+.10*k)*(1.25-.20*k)-.22*smoothstep(3.,0.,abs(q.x))*k, a=smoothstep(-px,px,top-q.y), deep=top-q.y;
-        vec3 night=mix(vec3(.105,.135,.235),vec3(.030,.042,.090),k*.5), day=mix(vec3(.74,.755,.80),vec3(.40,.455,.56),k*.5);
+        vec3 night=mix(vec3(.200,.115,.200),vec3(.072,.034,.078),k*.5), day=mix(vec3(.80,.72,.78),vec3(.52,.41,.53),k*.5);
         vec3 s=mix(day,night,uNight); float haze=smoothstep(0.,.95,deep)*(.62-.12*k)*(.8+.4*noise(vec2(q.x*.7+uTime*.012,q.y*2.+k)));
-        s=mix(s,mix(vec3(.93,.90,.87),vec3(.150,.165,.250),uNight),haze);
+        s=mix(s,mix(vec3(.93,.90,.87),vec3(.270,.160,.235),uNight),haze);
         s+=vec3(.55,.34,.14)*exp(-deep*7.)*low*.34*mix(.4,1.,uNight);              // the ridge catches the light behind it
         o=mix(o,vec4(s,1.),a);
         if(i>0){                                                                    // lamps of homes in the valley
@@ -103,7 +103,7 @@ window.makeScene = function (canvas, reduced) {
       float blade=n1(p.x*26.)*.055+n1(p.x*61.+4.)*.050*step(.35,n1(p.x*9.)), top=crest+blade, deep=crest-p.y;
       float a=smoothstep(-px,px,top-p.y); if(a<.002) discard;
       float turf=noise(vec2(p.x*34.+p.y*9.,p.y*13.))*.6+noise(vec2(p.x*90.,p.y*30.))*.4;
-      vec3 night=mix(vec3(.034,.045,.080),vec3(.016,.026,.060),smoothstep(0.,1.6,deep)), day=mix(vec3(.30,.34,.38),vec3(.21,.255,.32),smoothstep(0.,1.6,deep));
+      vec3 night=mix(vec3(.062,.034,.064),vec3(.040,.018,.046),smoothstep(0.,1.6,deep)), day=mix(vec3(.38,.30,.38),vec3(.31,.22,.32),smoothstep(0.,1.6,deep));
       vec3 c=mix(day,night,uNight)*(.72+.56*turf);
       float pool=exp(-p.x*p.x*.42)*exp(-max(deep+.05,0.)*2.1)*(.55+.45*uStar+uFlash*.4);
       c+=vec3(.62,.40,.17)*pool*(.25+.75*turf)*mix(.35,.62,uNight);                // light from behind spills over the grass
@@ -372,7 +372,7 @@ window.makeScene = function (canvas, reduced) {
   }
 
   /* ---------- input ---------- */
-  const ptr = { x: 99, y: 99, on: 0 }, opening = { k: 0, up: 0 };   // k: 1 while the lanterns are behind the numbers on the loading screen, 0 once they are home; up: how far they have drifted
+  const ptr = { x: 99, y: 99, on: 0 };
   let spinV = 0, scrollTo = 0, night = -1;
   const api = {
     U, resize, garland, reduced, renderer,
@@ -381,18 +381,6 @@ window.makeScene = function (canvas, reduced) {
     spin(v) { spinV = clamp(spinV + v, -6, 6); },
     scroll(y, v) { scrollTo = y / H * 2.2; U.uVel.value += (clamp(v / 40, -1, 1) - U.uVel.value) * .3; },
     zoom, toWorld,
-    /* The numbers on the loading screen, moved by app.js and then taken away */
-    years() {
-      // every lantern begins lower down and larger, spread over the screen, and rises to its own place by the cross
-      const rank = balls.map((b, i) => i).sort((i, j) => balls[i].p[1] - balls[j].p[1]), long = visW > visH, wide = Math.min(visW, visH * (long ? 1.4 : .9)), low = long ? -.24 : -.36, top = .34;
-      rank.forEach((i, n) => {
-        const b = balls[i], u = (n + .5) / balls.length;
-        b.from = [((n * .618034 + .2) % 1 - .5) * wide * .84, visH * (low + (top - low) * u), -2.6 + 2 * b.s]; b.big = Math.min(2.3, wide * .078 / (b.size * home.s)) * (.72 + .5 * b.s);
-      });
-      const y = window.makeYears(T, scene, U, visW, visH, small, balls, sheets.map(t => t.image));
-      return { U: y.U, opening, remove() { y.remove(); api.endOpening(); } };
-    },
-    endOpening() { opening.k = opening.up = U.uBack.value = 0; U.uPaper.value = U.uTree.value = 1; },
     hold: false,                                       // true while a new wish is being shown: the lanterns stop drifting
     lanterns: balls.length - 1,                         // how many can carry a name
     secret,
@@ -493,31 +481,25 @@ window.makeScene = function (canvas, reduced) {
     const there = wT * show > .002;
     path.visible = there && U.uPath.value > .001; aurora.visible = there && U.uAurora.value > .001;
     land.visible = hill.visible = cross.visible = halo.visible = there;
-    const early = opening.k > 0;
-    for (const b of balls) b.m.visible = there || early;
-    if (there || early) {
+    for (const b of balls) b.m.visible = there;
+    if (there) {
       balls.forEach(b => {
         v.set(b.p[0] * c + b.p[2] * n, b.p[1] + (still || api.hold ? 0 : Math.sin(t * .42 + b.s * 40) * .13), b.p[2] * c - b.p[0] * n).multiplyScalar(s).add(at);
-        let big = 1;
-        if (early) {                                    // each one leaves in its own time, swaying a little as it climbs
-          const q = 1 - step(1 - opening.k, b.s * .3, b.s * .3 + .7), f = b.from; big = 1 + (b.big - 1) * q;
-          v.x += (f[0] - v.x) * q + Math.sin(q * Math.PI) * Math.sin(b.s * 40) * .3; v.y += (f[1] + opening.up * visH * (.05 + .06 * b.s) + (still ? 0 : Math.sin(t * .9 + b.s * 30) * .04) - v.y) * q; v.z += (f[2] - v.z) * q;
-        }
         const dx = v.x - p.x, dy = v.y - p.y, l = Math.hypot(dx, dy) + 1e-3, k = Math.max(0, 1 - l / 1.4) * p.z;
         v.x += dx / l * k * .2; v.y += dy / l * k * .1;
         let sw = (still ? 0 : Math.sin(t * .7 + b.s * 20) * .05) - spinV * .06 + dx / l * k * .3;
         if (b.hit) { b.hit.t += dt; sw += Math.sin(b.hit.t * 6) * b.hit.a * .5 * Math.exp(-b.hit.t * 1.5); if (b.hit.t > 4) b.hit = null; }
         b.w = [v.x, v.y, v.z];
         v.z += (b.front || 0) * s;
-        const far = clamp(.86 + b.p[2] * c * .03, .7, 1), grown = Math.max(1e-4, b.size * s * far * (b.lit ? 1.25 : 1) * (b.grow || 1) * big * (early ? 1 : step(wT * show, b.s * .4, b.s * .4 + .6)));
-        b.m.renderOrder = early && v.z < 0 && v.y > at.y + (CROSS.foot + .6) * s ? -1.7 : 3;   // on the way up, those passing behind the cross are painted before it
+        const far = clamp(.86 + b.p[2] * c * .03, .7, 1), grown = Math.max(1e-4, b.size * s * far * (b.lit ? 1.25 : 1) * (b.grow || 1) * step(wT * show, b.s * .4, b.s * .4 + .6));
+        b.m.renderOrder = 3;
         b.m.position.copy(v); b.m.rotation.z = sw; b.m.scale.setScalar(grown);
         if (b.lit && plain) { b.m.material.uniforms.uName.value = blank; } else if (b.lit) b.uName.value = b.lit.map;
       });
     }
     if (there) {
       const g = step(wT, 0, .8);
-      cross.position.set(at.x, at.y - (1 - g) * 2.2 * s, 0); cross.scale.setScalar(Math.max(1e-4, s)); cross.userData.wood.opacity = g * show; cross.userData.wood.depthWrite = !early || g * show > .98;   // a cross still fading in must not cut into the lanterns
+      cross.position.set(at.x, at.y - (1 - g) * 2.2 * s, 0); cross.scale.setScalar(Math.max(1e-4, s)); cross.userData.wood.opacity = g * show;
       cross.rotation.y = -.20 + clamp(spinV, -3, 3) * .05;
       halo.position.set(at.x, at.y + CROSS.beam * s, -1.2 * s); halo.scale.setScalar((9 + 3 * U.uStar.value) * s);
       behind.position.set(at.x + 1.6 * s, at.y + (CROSS.beam + 1.4) * s, -2.2 * s); behind.intensity = (2.6 + 2.4 * U.uStar.value + U.uFlash.value * 2) * U.uLit.value;

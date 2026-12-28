@@ -3,7 +3,6 @@
 {
 const $ = id => document.getElementById(id), body = document.body, spot = $('spot'), card = $('tour');
 const { hooks, D } = App, touch = matchMedia('(pointer:coarse)').matches;
-if (!touch) $('sub').textContent = 'Double-click to come closer';
 const KEY = 'puletkhonehsonlepah-tour-' + window.SITE.event;   // a new occasion shows it again
 const seen = () => { try { return localStorage.getItem(KEY); } catch (e) { return '1'; } };
 const STEPS = {

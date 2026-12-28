@@ -1,6 +1,6 @@
 /* Saving or sharing a name written in gold dust. The picture is drawn here on the phone and is never uploaded. */
 {
-const $ = id => document.getElementById(id), W = 1080, H = 1350, NAME = 'puletkhonehsonlepah-new-year-name.png';
+const $ = id => document.getElementById(id), W = 1080, H = 1350, NAME = 'puletkhonehsonlepah-name.png';
 let strokes = [], pen = null, file = null, making = null, timer;
 const seeded = n => () => (n = n * 16807 % 2147483647) / 2147483647;
 
@@ -10,10 +10,10 @@ function sprite(inner, outer) {
   r.addColorStop(0, inner); r.addColorStop(.3, outer); r.addColorStop(1, outer.replace(/[\d.]+\)$/, '0)'));
   g.fillStyle = r; g.fillRect(0, 0, 64, 64); return c;
 }
-/* The midnight blue background of a picture: soft lights and stars. Leaves the canvas adding light. */
+/* The dusk plum background of a picture: soft lights and stars. Leaves the canvas adding light. */
 function backdrop(g, W, H, rnd) {
   const bg = g.createRadialGradient(W / 2, H * .44, 60, W / 2, H * .44, H * .72);
-  bg.addColorStop(0, '#17305f'); bg.addColorStop(.55, '#0a1630'); bg.addColorStop(1, '#040814');
+  bg.addColorStop(0, '#5a2f50'); bg.addColorStop(.55, '#2a1430'); bg.addColorStop(1, '#120813');
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
   g.globalCompositeOperation = 'lighter';
   const soft = sprite('rgba(255,195,130,.5)', 'rgba(250,165,85,.4)'), star = sprite('rgba(255,255,255,.9)', 'rgba(230,235,255,.45)');
@@ -45,8 +45,8 @@ function picture() {
     }
   }
   g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
-  g.textAlign = 'center'; g.fillStyle = '#e1cb9f'; g.font = '400 48px Marcellus, Georgia, serif'; g.fillText('Pu Letkhoneh Sonlepahte New Year 2027', W / 2, H - 118);
-  g.fillStyle = '#bbc3d3'; g.font = '400 28px Hind, sans-serif'; g.fillText('Happy New Year from all of us', W / 2, H - 70);
+  g.textAlign = 'center'; g.fillStyle = '#efc7a6'; g.font = '400 48px Marcellus, Georgia, serif'; g.fillText('Pu Letkhoneh Sonlepahte', W / 2, H - 118);
+  g.fillStyle = '#d3c0cd'; g.font = '400 28px Hind, sans-serif'; g.fillText('With love from all of us', W / 2, H - 70);
   return new Promise((ok, no) => c.toBlob(b => b ? ok(new File([b], NAME, { type: 'image/png' })) : no(new Error('No picture')), 'image/png'));
 }
 const buttons = on => { for (const id of ['wipe-ink', 'save-ink', 'share-ink']) $(id).disabled = !on; };

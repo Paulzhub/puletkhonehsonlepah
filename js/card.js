@@ -38,23 +38,23 @@ async function paint(w) {
   const area = { left: 60, top: 270, width: W - 120, height: top - 270 - 20 };
   try { App.scene?.portrait(W, H, area, c => g.drawImage(c, 0, 0, W, H)); } catch (e) { console.warn('No scene in the picture:', e.message); }
 
-  g.save(); g.shadowColor = '#000a'; g.shadowBlur = 60; g.shadowOffsetY = 18; g.fillStyle = '#111c34f2';
+  g.save(); g.shadowColor = '#000a'; g.shadowBlur = 60; g.shadowOffsetY = 18; g.fillStyle = '#2c182ef2';
   g.beginPath(); g.roundRect ? g.roundRect(SIDE, top, W - SIDE * 2, tall, 40) : g.rect(SIDE, top, W - SIDE * 2, tall); g.fill(); g.restore();
-  g.strokeStyle = '#d2b57a80'; g.lineWidth = 2; g.stroke();
+  g.strokeStyle = '#e0ab8680'; g.lineWidth = 2; g.stroke();
 
   g.textAlign = 'left'; g.textBaseline = 'alphabetic';
   const x = SIDE + PAD; let y = top + PAD + 16;
-  g.fillStyle = '#dcc18d'; g.font = '500 36px Hind, sans-serif'; g.fillText(cut(g, w.to ? `For ${w.to}` : 'For everyone', wide), x, y);
+  g.fillStyle = '#ebbd9b'; g.font = '500 36px Hind, sans-serif'; g.fillText(cut(g, w.to ? `For ${w.to}` : 'For everyone', wide), x, y);
   y += 48; g.fillStyle = '#f5f1e9'; g.font = `400 ${px}px ${SERIF}`;
   for (const l of lines) { y += lead; g.fillText(l, x, y - lead * .22); }
-  y += 40; g.fillStyle = '#334260'; g.fillRect(x, y, wide, 2);
+  y += 40; g.fillStyle = '#5b3f59'; g.fillRect(x, y, wide, 2);
   g.fillStyle = '#f5f1e9'; g.font = '600 42px Hind, sans-serif'; g.fillText(cut(g, w.from, wide), x, y + 66);
 
-  g.textAlign = 'center'; g.shadowColor = '#060b16'; g.shadowBlur = 24;
-  g.fillStyle = '#e1cb9f'; g.font = '400 50px Marcellus, Georgia, serif'; g.fillText('Pu Letkhoneh Sonlepahte New Year 2027', W / 2, 226);
-  g.fillStyle = '#bbc3d3'; g.font = '400 34px Hind, sans-serif'; g.fillText('Happy New Year from all of us', W / 2, BOTTOM + 78);
+  g.textAlign = 'center'; g.shadowColor = '#150a17'; g.shadowBlur = 24;
+  g.fillStyle = '#efc7a6'; g.font = '400 50px Marcellus, Georgia, serif'; g.fillText('Pu Letkhoneh Sonlepahte', W / 2, 226);
+  g.fillStyle = '#d3c0cd'; g.font = '400 34px Hind, sans-serif'; g.fillText('With love from all of us', W / 2, BOTTOM + 78);
   g.shadowBlur = 0; g.shadowColor = 'transparent';
-  return new Promise((ok, no) => view.toBlob(b => b ? ok(new File([b], 'puletkhonehsonlepah-new-year-wish.jpg', { type: 'image/jpeg' })) : no(new Error('No picture')), 'image/jpeg', .93));
+  return new Promise((ok, no) => view.toBlob(b => b ? ok(new File([b], 'puletkhonehsonlepah-message.jpg', { type: 'image/jpeg' })) : no(new Error('No picture')), 'image/jpeg', .93));
 }
 const usable = on => { $('pic-share').disabled = $('pic-save').disabled = !on; };
 /* The picture is ready before Share can be tapped: phones only open the share menu straight after a tap */
