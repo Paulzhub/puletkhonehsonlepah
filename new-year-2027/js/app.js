@@ -59,7 +59,7 @@ const parts = {
 };
 const hooks = {};
 const run = (k, ...a) => hooks[k]?.forEach(f => f(...a));
-for (const k of ['open', 'settle', 'frame', 'lantern', 'zoomed-out', 'mode', 'ink', 'count', 'secret']) hooks[k] = [];
+for (const k of ['open', 'settle', 'frame', 'lantern', 'zoomed-out', 'mode', 'ink', 'count', 'secret', 'tilt']) hooks[k] = [];
 const slotRect = () => $('slot').getBoundingClientRect();
 /* Where the form sits when no animation is moving it, kept inside the screen for the dust */
 function formRest() {
@@ -139,7 +139,7 @@ let last = null;
 addEventListener('pointermove', e => {
   scene?.point(e.clientX, e.clientY, true);
   const held = e.pointerType !== 'mouse' || e.buttons;
-  if (last && view === 'home' && !body.classList.contains('hands')) scene?.spin((e.clientX - last[0]) * (held ? .018 : reduced() ? 0 : .003));
+  if (last && view === 'home' && !body.classList.contains('hands') && !body.classList.contains('free')) scene?.spin((e.clientX - last[0]) * (held ? .018 : reduced() ? 0 : .003));
   last = [e.clientX, e.clientY];
 }, { passive: true });
 addEventListener('pointerdown', e => { last = [e.clientX, e.clientY]; scene?.point(e.clientX, e.clientY, true); if (view !== 'home' && !e.target.closest('button,input,textarea,label')) scene?.burst(e.clientX, e.clientY); }, { passive: true });
