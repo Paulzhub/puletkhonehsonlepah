@@ -16,7 +16,7 @@ const STEPS = {
 let list = [], n = -1, target = null, busy = false, timer;
 App.touring = false;
 const step = () => STEPS[list[n]];
-const others = () => [...document.querySelectorAll('.menu,#theme,#tools>button')].filter(e => e !== target);
+const others = () => [...document.querySelectorAll('.intro,.menu,#theme,#still,#peek,#tools>button')].filter(e => e !== target);
 
 function place() {
   if (!App.touring || !target) return;
@@ -40,7 +40,8 @@ function show(i) {
   others().forEach(e => { e.inert = true; e.dataset.off = ''; });
   place();
   gsap.to([spot, card], { autoAlpha: 1, duration: D(.5), overwrite: true });
-  $('tour-title').focus({ preventScroll: true });
+  if (document.activeElement !== document.body) document.activeElement.blur();
+  App.focusOn($('tour-title'));
 }
 const hide = () => gsap.to([spot, card], { autoAlpha: 0, duration: D(.3), overwrite: true });
 function start() {
@@ -53,6 +54,7 @@ function end() {
   if (!App.touring) return;
   App.touring = false; body.classList.remove('touring'); target = null; n = -1; clearTimeout(timer); hide();
   document.querySelectorAll('[data-off]').forEach(e => { e.inert = false; delete e.dataset.off; });
+  if (App.view === 'home' && !body.classList.contains('free')) { document.activeElement.blur(); App.focusOn(App.haven()); }
   try { localStorage.setItem(KEY, '1'); } catch (e) {}
   setTimeout(() => App.giftsWaiting?.(), 1500);
 }

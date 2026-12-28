@@ -4,6 +4,8 @@ const $ = id => document.getElementById(id);
 const root = document.documentElement, body = document.body;
 const still = matchMedia('(prefers-reduced-motion:reduce)');
 const reduced = () => still.matches;
+let paused = false; try { paused = localStorage.getItem('puletkhonehsonlepah-still') === '1'; } catch (e) {}
+const resting = () => paused || reduced();             // the scene keeps still: asked for with its Pause button, or by the phone
 const D = s => reduced() ? .01 : s;                    // every animation length goes through here
 const IO = 'power2.inOut', OUT = 'power3.out';
 gsap.defaults({ ease: IO });
@@ -30,7 +32,7 @@ $('theme').onclick = async () => {
   const b = $('theme').getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
   root.style.setProperty('--x', x + 'px'); root.style.setProperty('--y', y + 'px');
   root.style.setProperty('--far', Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) * 1.65 + 'px');
-  if (scene && !reduced()) gsap.timeline().to(scene.U.uFlash, { value: .9, duration: .5 }).to(scene.U.uFlash, { value: 0, duration: 1.6 });
+  if (scene && !resting()) gsap.timeline().to(scene.U.uFlash, { value: .9, duration: .5 }).to(scene.U.uFlash, { value: 0, duration: 1.6 });
   try {
     if (reduced()) apply();
     else if (document.startViewTransition) await document.startViewTransition(apply).finished;
@@ -47,6 +49,45 @@ $('theme').onclick = async () => {
   switching = false;
 };
 
+/* ---------- for screen readers and keyboards ---------- */
+/* Say something aloud without showing it. Things said together are joined, so none is lost. */
+let words = [], sayTimer;
+function say(text) {
+  if (text) words.push(text);
+  clearTimeout(sayTimer);
+  sayTimer = setTimeout(() => { const s = words.join('. '); words = []; $('say').textContent = $('say').textContent === s ? s + '\u00a0' : s; }, 150);
+}
+/* Put the reader's place on something that may still be on its way in. Gives up if they have moved on themselves. */
+let place = 0;
+function focusOn(e, ms = 2500) {
+  const id = ++place, end = performance.now() + ms, from = document.activeElement;
+  const go = () => {
+    if (id !== place || !e?.isConnected) return;
+    const at = document.activeElement;
+    if (at !== from && at !== body && at !== e) return;
+    e.focus({ preventScroll: true });
+    if (document.activeElement !== e && performance.now() < end) setTimeout(go, 50);
+  };
+  go();
+}
+const shows = e => e?.isConnected && !e.disabled && !e.closest('[inert]') && e.checkVisibility?.({ visibilityProperty: true }) !== false;
+/* Where the reader belongs when what they were on has gone */
+function haven() {
+  if (view === 'wish') return $('sent').hidden ? $('wish-title') : $('sent').querySelector('h2');
+  if (view === 'wishes') return $('deck').hidden ? $('empty').querySelector('h2') : $('deck');
+  if (view === 'lanterns') return $('lan-top').querySelector('h2');
+  if (view === 'memories') return $('mem-title');
+  if (body.classList.contains('free')) return $('close');
+  return el.home.contains(opener) && shows(opener) ? opener : [...document.querySelectorAll('.go')].find(b => getComputedStyle(b).display !== 'none');
+}
+const lost = () => { const a = document.activeElement; return !a || a === body || !shows(a); };
+document.querySelectorAll('dialog').forEach(d => d.addEventListener('close', () => setTimeout(() => { if (lost() && !document.querySelector('dialog[open]')) focusOn(haven()); }, 60)));
+
+/* ---------- pausing the scene ---------- */
+function paintStill() { $('still').classList.toggle('on', paused); $('still').setAttribute('aria-label', paused ? 'Play the moving scene' : 'Pause the moving scene'); }
+$('still').onclick = () => { paused = !paused; try { localStorage.setItem('puletkhonehsonlepah-still', paused ? '1' : '0'); } catch (e) {} paintStill(); };
+paintStill();
+
 /* ---------- pages ---------- */
 let view = 'home', tl = null, opener = null, ready = false;
 const el = { home: $('home'), wish: $('wish'), wishes: $('wishes'), lanterns: $('lanterns'), memories: $('memories') };
@@ -57,7 +98,7 @@ const parts = {
   lanterns: () => [$('lan-top'), $('lan-bar')],
   memories: () => [$('mem-in')],
 };
-const hooks = {};
+const hooks = {}, TITLE = document.title;
 const run = (k, ...a) => hooks[k]?.forEach(f => f(...a));
 for (const k of ['open', 'settle', 'frame', 'lantern', 'zoomed-out', 'mode', 'ink', 'count', 'secret', 'tilt']) hooks[k] = [];
 const slotRect = () => $('slot').getBoundingClientRect();
@@ -105,7 +146,9 @@ function open(name, from) {
 }
 function settle(name) {
   if (view !== name) return;
-  if (name === 'home') opener?.focus({ preventScroll: true });
+  document.title = TITLE + (name === 'home' ? '' : ': ' + el[name].querySelector('h2').textContent);
+  if (name === 'home') focusOn(haven());
+  if (name === 'lanterns' || name === 'memories') focusOn(haven());
   if (name === 'wish' && scene) scene.garland(formRest());
   run('settle', name);
 }
@@ -153,6 +196,21 @@ addEventListener('wheel', e => scene?.spin(e.deltaY * .006), { passive: true });
 
 // the space for the cross changes when a line of words above it comes or goes
 if (window.ResizeObserver) new ResizeObserver(() => scene?.resize(slotRect())).observe($('slot'));
+/* A very short screen, or larger text: when the home page needs more room than there is, it scrolls */
+function room() {
+  const h = el.home, intro = h.querySelector('.intro'), menu = h.querySelector('.menu');
+  const was = h.classList.contains('tall'); h.classList.remove('tall');
+  const c = getComputedStyle(h), side = c.display === 'grid', need = parseFloat(c.paddingTop) + intro.offsetHeight + (side ? parseFloat(c.rowGap) || 0 : 24) + menu.offsetHeight + parseFloat(c.paddingBottom);
+  const wide = [...h.querySelectorAll('.menu b')].some(b => b.scrollWidth > b.clientWidth + 1 && b.clientWidth);
+  const tall = need > h.clientHeight + 1 || wide;
+  h.classList.toggle('tall', tall); body.classList.toggle('tight', tall);
+  if (tall !== was) { h.scrollTop = 0; scene?.resize(slotRect()); }
+}
+room(); addEventListener('resize', room); document.fonts.ready.then(room);
+if (window.ResizeObserver) { const o = new ResizeObserver(room); o.observe(el.home.querySelector('.intro')); o.observe(el.home.querySelector('.menu')); }
+/* Two fingers on the words enlarge the page. While it is enlarged, a finger moves the page and not the scene. */
+window.visualViewport?.addEventListener('resize', () => root.classList.toggle('enlarged', visualViewport.scale > 1.02));
+
 let rt;
 addEventListener('resize', () => {
   scene?.resize(slotRect());
@@ -178,7 +236,7 @@ async function start() {
     await wait(60);
     try {
       if (window.THREE) {
-        scene = window.makeScene($('gl'), reduced);
+        scene = window.makeScene($('gl'), resting);
         scene.resize(slotRect()); scene.garland(formRest());
         paintTheme(); scene.render(.016);
       }
@@ -211,7 +269,7 @@ gsap.set($('theme'), { x: 58 });
 gsap.set($('close'), { scale: .4, rotation: -90 });
 window.App = {
   get scene() { return scene; }, get view() { return view; }, get ready() { return ready; },
-  count: 0, finding: false, setMode() {}, open, hooks, run, reduced, D,
+  say, focusOn, haven, lost, resting, count: 0, finding: false, setMode() {}, open, hooks, run, reduced, D,
 };
 start();
 }
