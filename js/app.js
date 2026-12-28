@@ -169,25 +169,27 @@ const threeReady = new Promise(r => {
   if (window.THREE) return r();
   $('three-js').addEventListener('load', r); $('three-js').addEventListener('error', r);
 });
-/* The opening: gold dust gathers into 2026, its last figure turns to 7, and the dust gathers
-   again into lanterns, which float up to their places as light comes up behind the cross.
+/* The opening: gold dust gathers into 2026 with paper lanterns behind it, and its last figure turns to 7. Then the year rises away
+   and the lanterns float up to their places as light comes up behind the cross.
    Returns a timeline whose "leave" is the moment the page may arrive. */
 function turning() {
   const n = scene.years(), o = n.opening, N = n.U, S = scene.U, t = gsap.timeline({ paused: true }), slow = 'sine.inOut';
   const to = (u, value, duration, at, ease = slow) => t.to(u, { value, duration, ease }, at);
   t.end = () => n.remove();
   S.uNight.value = 1; S.uTree.value = 0;
-  if (reduced()) {                                     // the new year, held still
+  o.k = 1; S.uBack.value = .38;
+  if (reduced()) {                                     // the new year and its lanterns, held still
     N.uClock.value = 9; N.uTurn.value = 1; S.uLit.value = 1;
     to(S.uShow, 1, .01, 0); t.addLabel('leave', 2.4); t.call(t.end, null, 2.4); to(S.uTree, 1, .01, 2.4);
     return t;
   }
-  o.k = 1; S.uPaper.value = 0;
+  S.uPaper.value = 0;
   to(S.uShow, 1, 1.2, 0); t.fromTo(N.uClock, { value: 0 }, { value: 2.6, duration: 2.6, ease: 'none' }, .1);
-  to(N.uTurn, 1, 1.4, 2.6); to(N.uGlow, 1, .7, 3.3); to(N.uGlow, 0, .8, 4.2);
-  to(N.uLift, 1, 2.3, 4.5, 'none'); to(S.uPaper, 1, 1.7, 6);
-  t.addLabel('leave', 7.3);
-  t.to(o, { k: 0, duration: 3.3, ease: 'none' }, 7.3); to(S.uTree, 1, 2.2, 7.7); to(S.uLit, 1, 2.6, 8);
+  to(S.uPaper, 1, 2, 2); t.fromTo(o, { up: 0 }, { up: 1, duration: 9.2, ease: 'none' }, 0);
+  to(N.uTurn, 1, 1.5, 2.9); to(N.uGlow, 1, .8, 3.7); to(N.uGlow, 0, 1.2, 4.6);
+  t.addLabel('leave', 5.6);
+  t.fromTo(N.uGone, { value: 0 }, { value: 2.6, duration: 2.6, ease: 'none' }, 5.6); to(S.uBack, 0, 1.6, 5.6);
+  t.to(o, { k: 0, duration: 3.6, ease: 'none' }, 5.8); to(S.uTree, 1, 2.2, 6); to(S.uLit, 1, 2.6, 6.4);
   return t;
 }
 

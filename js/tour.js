@@ -1,10 +1,11 @@
-/* The walkthrough on a first visit: install the app, pinch to come closer, write a name.
+/* The walkthrough on the first visit of every occasion: install the app, pinch to come closer, write a name.
    Each step lights up the real control, and doing the thing moves it on. */
 {
 const $ = id => document.getElementById(id), body = document.body, spot = $('spot'), card = $('tour');
 const { hooks, D } = App, touch = matchMedia('(pointer:coarse)').matches;
 if (!touch) $('sub').textContent = 'Double-click to come closer';
-const seen = () => { try { return localStorage.getItem('puletkhonehsonlepah-tour'); } catch (e) { return '1'; } };
+const KEY = 'puletkhonehsonlepah-tour-' + window.SITE.event;   // a new occasion shows it again
+const seen = () => { try { return localStorage.getItem(KEY); } catch (e) { return '1'; } };
 const STEPS = {
   install: { on: 'install', title: 'Install the app', text: 'Tap the lit button to put Pu Letkhoneh Sonlepahte on your home screen, so it opens like an app.' },
   zoom: { on: 'slot', title: touch ? 'Pinch to come closer' : 'Double-click to come closer', text: touch ? 'Try it now. Spread two fingers on the hilltop, or tap it twice.' : 'Try it now. Double-click anywhere on the hilltop.' },
@@ -51,7 +52,7 @@ function end() {
   if (!App.touring) return;
   App.touring = false; body.classList.remove('touring'); target = null; n = -1; clearTimeout(timer); hide();
   document.querySelectorAll('[data-off]').forEach(e => { e.inert = false; delete e.dataset.off; });
-  try { localStorage.setItem('puletkhonehsonlepah-tour', '1'); } catch (e) {}
+  try { localStorage.setItem(KEY, '1'); } catch (e) {}
   setTimeout(() => App.giftsWaiting?.(), 1500);
 }
 App.tour = start;
