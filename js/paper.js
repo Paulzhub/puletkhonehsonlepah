@@ -1,5 +1,5 @@
-/* The lit paper of a wish lantern, painted once on a canvas. Used by the home page and the lantern sky. */
-window.lanternPaper = function (seed, hue) {
+/* The lit paper of a wish lantern, painted once on a canvas. `plain` leaves out the seams, for a lantern that turns. Used by the home page and the lantern sky. */
+window.lanternPaper = function (seed, hue, plain) {
   const W = 232, H = 300, c = document.createElement('canvas'), g = c.getContext('2d'); c.width = W; c.height = H;
   const img = g.createImageData(W, H), d = img.data, mix = (a, b, t) => a + (b - a) * t, cl = x => Math.max(0, Math.min(1, x)), ss = (a, b, x) => { x = cl((x - a) / (b - a)); return x * x * (3 - 2 * x); };
   const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7 + seed * 74.7) * 43758.5453; return s - Math.floor(s); };
@@ -17,7 +17,7 @@ window.lanternPaper = function (seed, hue) {
       const n = px / Math.max(w, 1), round = Math.sqrt(Math.max(0, 1 - n * n));
       let L = .30 + .78 * Math.pow(cl(t), 1.25) * (.55 + .45 * round) + .20 * Math.exp(-(((t - .84) / .16) ** 2) - (n / .55) ** 2);   // brightest over the flame
       L *= .72 + .28 * round;
-      for (const s of [-.62, 0, .62]) L *= 1 - .17 * Math.exp(-(((n - s) * w / 1.7) ** 2));      // seams between the sheets
+      if (!plain) for (const s of [-.62, 0, .62]) L *= 1 - .17 * Math.exp(-(((n - s) * w / 1.7) ** 2));      // seams between the sheets
       L *= .90 + .10 * noise(x * .06, y * .035) + .07 * (noise(x * .5, y * .09) - .5) + .05 * (noise(x * .8, y * .8) - .5);   // fibres and folds
       let R0 = mix(118, 255, cl(L * 1.15)), G0 = mix(hue[0], 222, Math.pow(cl(L), 1.55)), B0 = mix(hue[1], 138, Math.pow(cl(L), 2.5));
       if (open < 1.0) {                                // the open mouth, with the flame inside

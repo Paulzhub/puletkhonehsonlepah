@@ -28,7 +28,7 @@ function flash(k = 1) { const s = App.scene; if (s && !reduced()) gsap.timeline(
 const to = (u, value, s, ease = 'power1.inOut') => gsap.to(u, { value, duration: D(s), ease, overwrite: true });
 const GOALS = [
   { at: 3, name: 'Light breaks behind the cross', next: 'for light behind the cross', show: (U, on) => to(U.uStar, on, 2.5) },
-  { at: 6, name: 'Five great stars shine', next: 'for five great stars', show: (U, on) => { const a = U.uDone.value; a.forEach((_, i) => gsap.to(a, { [i]: on, duration: D(1.2), delay: D(on ? i * .35 : 0), overwrite: 'auto' })); } },
+  { at: 6, name: 'Five great lights shine', next: 'for five great lights', show: (U, on) => { const a = U.uDone.value; a.forEach((_, i) => gsap.to(a, { [i]: on, duration: D(1.2), delay: D(on ? i * .35 : 0), overwrite: 'auto' })); } },
   { at: 9, name: 'A path of light climbs the hill', next: 'for a path of light', show: (U, on) => to(U.uPath, on, 4.5) },
   { at: 12, name: 'Lamps light the whole valley', next: 'to light the valley', show: (U, on) => to(U.uValley, on, 4) },
   { at: 16, name: 'Northern lights fill the sky', next: 'for the northern lights', show: (U, on) => to(U.uAurora, on, 5) },
