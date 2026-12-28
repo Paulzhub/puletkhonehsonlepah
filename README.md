@@ -43,7 +43,6 @@ GitHub Pages cannot store anything, so wishes go to a private Google Sheet throu
 | `js/goals.js` | shared goals, New Year countdown, fireworks and golden lantern |
 | `js/ink.js` | saving or sharing a finger-written name |
 | `js/card.js` | sharing a wish as a picture |
-| `js/candle.js` | candlelight mode |
 | `js/lanterns.js` | the sky of wish lanterns |
 | `js/tour.js` | the walkthrough on a first visit |
 | `js/install.js`, `sw.js` | installing to a phone, and opening offline |

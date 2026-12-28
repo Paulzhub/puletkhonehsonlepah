@@ -124,7 +124,7 @@ body:not(.at-home) #tools,.free #tools,.loading #tools{opacity:0;visibility:hidd
 #share-ink{background:var(--cta);color:var(--oncta)}
 .writing #writebar{visibility:visible;opacity:1}
 .writing #home{cursor:crosshair}
-.flat #tools #write,.flat #fireworks,.flat #candle,.flat #sub,.flat #hint{display:none}
+.flat #tools #write,.flat #fireworks,.flat #sub,.flat #hint{display:none}
 #tag{position:fixed;z-index:8;left:16px;right:16px;bottom:calc(30px + var(--bottom));margin:auto;width:fit-content;max-width:calc(100vw - 32px);padding-block:10px 7px;line-height:1.300;visibility:hidden;opacity:0;transform:translateY(16px);color:var(--ink)}
 body:not(.free) #tag{bottom:auto;top:calc(78px + var(--top))}
 
@@ -218,14 +218,9 @@ input:not([type=radio]):focus,textarea:focus{outline:0;box-shadow:inset 0 0 0 2p
 #empty h2{margin:0;font:400 30px/1.250 var(--title);overflow-wrap:anywhere}#empty p{margin:8px 0 0;color:var(--soft)}
 #fresh{position:absolute;left:0;right:0;margin:auto;width:fit-content;bottom:calc(86px + var(--bottom));background:var(--cta);color:var(--oncta)}
 
-/* Candlelight */
-.candle #theme{visibility:hidden}
-#candlebar{position:fixed;z-index:8;left:24px;right:24px;top:calc(92px + var(--top));margin:0;text-align:center;font:400 21px/1.400 var(--title);color:#eddec0;text-shadow:0 0 14px #000;visibility:hidden;opacity:0;pointer-events:none}
-.candle #home{cursor:pointer}
-
 /* Wish lanterns, always at night */
 #sky::after{content:"";position:absolute;inset:0;opacity:0;transition:opacity 1.100s var(--ease);background:radial-gradient(ellipse 120% 46% at 50% 108%,#a8492e99,#22366455 45%,#0000 75%),linear-gradient(#030a0a,#0b1220 48%,#162440)}
-.sky #sky::after,.candle #sky::after{opacity:1}.candle #sky::after{background:#060a15}.sky #theme{visibility:hidden}
+.sky #sky::after{opacity:1}.sky #theme{visibility:hidden}
 #lanterns{overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;opacity:0;transition:opacity .8s var(--ease)}.sky #lanterns{opacity:1}
 #far,#near{position:absolute;inset:0}#far i,.lantern{position:absolute;left:0;top:0;aspect-ratio:232/300;will-change:transform}
 #far i,.lantern i{background:var(--paper) center/100% 100% no-repeat}
