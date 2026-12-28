@@ -29,6 +29,14 @@ The family page is never changed for an occasion. Each occasion lives in its own
 4. Add a picture and a link for it at the top of Memories in the home page's `index.html`, and add the folder to `OWN` and its files to `FILES` in `sw.js`. The home page only shows once the occasion is over, so the link never appears early.
 5. Raise the number in the cache name in `sw.js`.
 
+### The link preview
+
+The preview an app like WhatsApp shows for the site's address follows the occasion that is on. A small job on GitHub (`.github/workflows/preview.yml`) runs `tools/preview.js` just after midnight in India and after every change to `main`, and copies the title, words and picture (`og:` lines) from the occasion's `index.html` into the home page's. So give each occasion its own `og:` lines and picture.
+
+- `main` must be the repository's default branch, or the nightly run does not happen.
+- GitHub stops nightly runs after 60 days without any change to the repository. Turn it on again under **Actions > Link preview**.
+- Previews already sent in a chat don't change, and apps may keep an old one for a while.
+
 To see a change of page before its day, move the clock of a test browser.
 
 ## Files
@@ -53,6 +61,7 @@ To see a change of page before its day, move the clock of a test browser.
 | `js/install.js`, `sw.js` | installing to a phone, and opening offline |
 | `new-year-2027/` | New Year 2027, with its own opening (`js/opening.js`), goals, countdown and fireworks (`js/goals.js`) |
 | `christmas-2026/` | Christmas 2026, kept as a memory |
+| `tools/preview.js`, `tools/family-preview.html` | the link preview, and its words between occasions |
 | `google-sheet/Code.gs` | the script that runs in the Google Sheet |
 
 Libraries in `vendor/`: three.js r160 (MIT) and GSAP 3.15 (GSAP standard licence). Fonts in `fonts/`: Marcellus and Hind (SIL Open Font License).
