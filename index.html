@@ -55,7 +55,7 @@ SONLEPAHTE</p>
   </div>
   <div id="slot" aria-hidden="true"><span id="hint">Tap a lantern, or drag to turn them</span></div>
   <div class="menu">
-    <button type="button" class="go main" data-go="wish">
+    <button type="button" class="go main" id="leave" data-go="wish">
       <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.500" width="18" height="13" rx="2"/><path d="m3.500 7 8.500 6.500L20.500 7"/></svg>
       <span class="txt"><b>Leave a message</b><small>For one person or everyone</small></span>
       <svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13.500 6.500 19 12l-5.500 5.500"/></svg>
@@ -107,7 +107,8 @@ SONLEPAHTE</p>
       <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"/><path d="m20 33 8.500 8.500L45 24"/></svg>
       <h2 tabindex="-1">Your lantern is in the sky</h2>
       <p id="sent-for"></p>
-      <button type="button" id="see" class="cta">See it with the others</button>
+      <button type="button" id="sent-tell" class="cta"></button>
+      <button type="button" id="see" class="pill">See it with the others</button>
       <button type="button" id="again" class="pill">Leave another message</button>
     </div>
   </div>
@@ -119,6 +120,7 @@ SONLEPAHTE</p>
     <input id="q" type="search" maxlength="30" placeholder="Search a first name" aria-label="Search messages by first name" autocomplete="off" enterkeyhint="search">
   </div>
   <p id="tell" role="status"></p>
+  <div id="also" role="group" aria-label="More to read" hidden></div>
   <div id="deck" tabindex="0" role="group" aria-label="Messages"></div>
   <div id="empty" hidden>
     <h2></h2><p></p><button type="button" class="cta"></button>
@@ -151,6 +153,7 @@ SONLEPAHTE</p>
 
 <div id="line" aria-hidden="true"></div>
 <button type="button" id="tag" class="pill"></button>
+<button type="button" id="tell-them" class="pill"></button>
 <p id="round" class="pill" aria-hidden="true">Drag sideways to look all the way round</p>
 <div id="writebar"><span>Write a name with your finger</span><div><button type="button" id="wipe-ink" class="pill" disabled>Clear</button><button type="button" id="save-ink" class="pill" disabled>Save</button><button type="button" id="share-ink" class="pill" disabled>Share</button></div></div>
 <div id="cheer" role="status"><b></b><span></span></div>
@@ -201,6 +204,7 @@ SONLEPAHTE</p>
 <script src="vendor/three.min.js" async id="three-js"></script>
 <script src="js/config.js"></script>
 <script src="js/store.js"></script>
+<script src="js/names.js"></script>
 <script src="js/paper.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/app.js"></script>

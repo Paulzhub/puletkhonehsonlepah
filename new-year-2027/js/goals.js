@@ -46,15 +46,20 @@ $('goal-list').append(...GOALS.map(g => {
   n.textContent = g.at; t.textContent = g.name; li.append(n, t, s); return li;
 }));
 let wanted = 0, seen = store.get('puletkhonehsonlepah-goal-' + window.SITE.event);
-function count(n, sure) {
+function count(n, sure, down) {
+  const unknown = !n && !sure;                         // no list yet, so 0 would be a guess
   const l = level(n), next = GOALS[l], left = next && next.at - n;
   $('goal-n').textContent = next ? `${n} of ${next.at} wishes` : `${many(n)} together`;
   $('goal-next').textContent = next ? `${left} more ${next.next}` : 'Every goal reached';
   $('goal').setAttribute('aria-label', next ? `Shared goal. ${n} of ${next.at} wishes. ${left} more ${next.next}. See all goals.` : `Every shared goal reached, with ${many(n)}. See all goals.`);
+  if (unknown) {
+    $('goal-n').textContent = 'Shared goal'; $('goal-next').textContent = down ? 'The wishes could not load' : 'Loading the wishes';
+    $('goal').setAttribute('aria-label', `Shared goal. ${$('goal-next').textContent}. See all goals.`);
+  }
   document.querySelectorAll('#goal .track i').forEach((e, i) => e.style.setProperty('--f', Math.max(0, Math.min(1, (n - (GOALS[i - 1]?.at || 0)) / (GOALS[i].at - (GOALS[i - 1]?.at || 0))))));
   [...$('goal-list').children].forEach((li, i) => {
     li.className = i < l ? 'done' : i === l ? 'next' : '';
-    li.children[2].textContent = i < l ? 'Reached' : i === l ? `${many(left)} to go` : '';
+    li.children[2].textContent = unknown ? '' : i < l ? 'Reached' : i === l ? `${many(left)} to go` : '';
   });
   if (!sure) return;                                   // an old list kept on the phone never sets off a celebration
   const was = seen === null ? l : Math.min(+seen, GOALS.length);
