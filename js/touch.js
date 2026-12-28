@@ -18,6 +18,21 @@ function chime(i, after = 0, loud = .16) {
     o.connect(g).connect(out); o.start(t); o.stop(t + len + .05);
   }
 }
+/* A firework far away: a low thud that arrives after the light, then a little crackle */
+let hiss = null;
+function boom(across, size) {
+  if (!on || !audio) return;
+  if (!hiss) { hiss = audio.createBuffer(1, audio.sampleRate * 1.6, audio.sampleRate); const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const t = audio.currentTime + .38, pan = audio.createStereoPanner?.(), out = audio.createGain(); out.gain.value = Math.min(.5, .17 * size);
+  if (pan) { pan.pan.value = Math.max(-.7, Math.min(.7, across * 1.6)); out.connect(pan).connect(audio.destination); } else out.connect(audio.destination);
+  const o = audio.createOscillator(), g = audio.createGain(); o.frequency.setValueAtTime(82, t); o.frequency.exponentialRampToValueAtTime(34, t + .5);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + .012); g.gain.exponentialRampToValueAtTime(.001, t + .9); o.connect(g).connect(out); o.start(t); o.stop(t + 1);
+  const n = audio.createBufferSource(), low = audio.createBiquadFilter(), e = audio.createGain(); n.buffer = hiss; low.type = 'lowpass'; low.frequency.setValueAtTime(420, t); low.frequency.exponentialRampToValueAtTime(90, t + 1);
+  e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(.9, t + .01); e.gain.exponentialRampToValueAtTime(.001, t + 1.4); n.connect(low).connect(e).connect(out); n.start(t); n.stop(t + 1.5);
+  const c = audio.createBufferSource(), high = audio.createBiquadFilter(), k = audio.createGain(); c.buffer = hiss; high.type = 'bandpass'; high.frequency.value = 3400; high.Q.value = .8; k.gain.value = 0;
+  for (let i = 0; i < 16; i++) { const at = t + .75 + Math.random() * .8; k.gain.setValueAtTime(.16 * Math.random(), at); k.gain.setValueAtTime(0, at + .006 + Math.random() * .012); }
+  c.connect(high).connect(k).connect(out); c.start(t + .7); c.stop(t + 1.7);
+}
 App.chime = chime;
 App.fanfare = () => [0, 2, 3, 5, 7].forEach((n, i) => chime(n, i * .13));
 $('sound').onclick = () => {
@@ -73,7 +88,7 @@ $('wipe-ink').onclick = blowAway;
 const down = new Map();
 let pinch = null, start = null, lastTap = { t: 0 };
 home.addEventListener('pointerdown', e => {
-  if (e.target.closest('button') || !App.scene) return;
+  if (e.target.closest('button') || !App.scene || body.classList.contains('finale')) return;
   if (mode === 'write') { if (down.size) return; down.set(e.pointerId, [e.clientX, e.clientY]); App.scene.inkUp(); run('ink', 'down'); pen(e); return; }
   App.scene.hold = false;
   down.set(e.pointerId, [e.clientX, e.clientY]);
@@ -134,6 +149,24 @@ function shake() {
   App.scene.shake(); [5, 3, 6, 2].forEach((n, i) => chime(n, i * .07, .06));
 }
 
+/* ---------- tilt the phone to look around ---------- */
+let level = null;                                      // how the phone is usually being held: it follows slowly, so any way of holding it feels straight
+function tilted(e) {
+  const s = App.scene; look.hidden = true; if (!s || e.beta === null || e.gamma === null || reduced()) return;
+  const turn = (screen.orientation?.angle ?? window.orientation ?? 0) * Math.PI / 180, g = Math.max(-60, Math.min(60, e.gamma)), b = e.beta;
+  const x = g * Math.cos(turn) + b * Math.sin(turn), y = b * Math.cos(turn) - g * Math.sin(turn);
+  if (!level || Math.abs(y - level[1]) > 60) level = [x, y];
+  level[0] += (x - level[0]) * .006; level[1] += (y - level[1]) * .006;
+  s.tilt((x - level[0]) / 22, (y - level[1]) / 26);
+}
+const Tilt = window.DeviceOrientationEvent, look = $('look');
+if (Tilt && matchMedia('(pointer:coarse)').matches) {
+  if (Tilt.requestPermission && /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)) {   // an iPhone asks first, and only after a tap
+    look.hidden = reduced();
+    look.onclick = async () => { let ok = ''; try { ok = await Tilt.requestPermission(); } catch (e) {} look.hidden = true; if (ok === 'granted') { addEventListener('deviceorientation', tilted); App.cheer?.('Tilt your phone', 'Look around the hilltop', 3000); } };
+  } else addEventListener('deviceorientation', tilted);
+}
+
 /* ---------- one short hint ---------- */
 let hinted = false;
 function hideHint() { hinted = true; if ($('hint')) gsap.to($('hint'), { opacity: 0, duration: D(.4), overwrite: true }); }
@@ -141,7 +174,7 @@ if (!matchMedia('(pointer:coarse)').matches) $('hint').textContent = 'Click a la
 const waitReady = setInterval(() => {
   if (!App.ready) return;
   clearInterval(waitReady);
-  body.classList.toggle('flat', !App.scene);
+  body.classList.toggle('flat', !App.scene); if (App.scene) App.scene.onburst = boom;
   setTimeout(() => { if (!hinted && $('hint') && App.scene && App.view === 'home' && !body.classList.contains('touring')) gsap.timeline().to($('hint'), { opacity: 1, duration: D(.7) }).to($('hint'), { opacity: 0, duration: D(.7) }, 6); }, 3600);
 }, 200);
 }

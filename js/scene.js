@@ -6,9 +6,9 @@
 window.makeScene = function (canvas, reduced) {
   const T = window.THREE;
   const CAM = 14, FOV = 45, FALL = 16;
-  const CROSS = { beam: 2.75, span: 2.1, top: 5, foot: -2.75, w: .225 }, FRAME = { top: 5.35, foot: -4.5, half: 2.7 };   // in the scene's own units; FRAME is what must fit on the home page
+  const CROSS = { beam: 2.75, span: 2.1, top: 5, foot: -2.75, w: .225, fall: .055, shore: -1.50 }, FRAME = { top: 5.35, foot: -4.5, half: 2.7 };   // in the scene's own units; FRAME is what must fit on the home page
   const small = Math.min(innerWidth, innerHeight) < 600;
-  const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
+  const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: !window.WebGL2RenderingContext, powerPreference: 'high-performance' });
   // Always drawn at full sharpness. A slow device gets fewer particles first, and never drops below 2x.
   let ratio = Math.min(devicePixelRatio || 1, small ? 2.5 : 2);
   renderer.outputColorSpace = T.SRGBColorSpace;
@@ -28,7 +28,7 @@ window.makeScene = function (canvas, reduced) {
     uScroll: { value: 0 }, uVel: { value: 0 }, uSpin: { value: 0 }, uPx: { value: 1 }, uScale: { value: 1 }, uFlash: { value: 0 },
     uStar: { value: 0 }, uBlow: { value: 0 }, uDone: { value: [0, 0, 0, 0, 0] },
     uGold: { value: 0 }, uPath: { value: 0 }, uAurora: { value: 0 }, uValley: { value: 0 }, uZoom: { value: 1 }, uPaper: { value: 1 }, uBack: { value: 0 }, uHalf: { value: new T.Vector2(1, 1) },
-    uAt: { value: new T.Vector3() }, uEye: { value: new T.Vector2() }, uKeep: { value: new T.Vector4(0, 0, -1, -1) }, uRich: { value: 1 }, uBoom: { value: 0 }, uMeteor: { value: new T.Vector4(0, 0, 0, 9) },
+    uAt: { value: new T.Vector3() }, uEye: { value: new T.Vector2() }, uPrev: { value: null }, uPrevOn: { value: 0 }, uExposure: { value: 1 }, uSmoke: { value: 0 }, uRing: { value: Array.from({ length: 3 }, () => new T.Vector3(0, 0, 9)) }, uKeep: { value: new T.Vector4(0, 0, -1, -1) }, uRich: { value: 1 }, uBoom: { value: 0 }, uMeteor: { value: new T.Vector4(0, 0, 0, 9) },
     uShell: { value: Array.from({ length: SHELLS }, () => new T.Vector4(0, 0, 0, 9)) }, uHue: { value: Array.from({ length: SHELLS }, () => new T.Vector4(1, .7, .4, 1)) }, uPool: { value: Array.from({ length: 4 }, () => new T.Vector2()) }, uPtr: { value: new T.Vector3(99, 99, 0) }, uBurst: { value: new T.Vector3(0, 0, 9) },
   };
   const COMMON = `
@@ -68,7 +68,7 @@ window.makeScene = function (canvas, reduced) {
     const t = new T.DataTexture(d, n, n); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
   })() };
   const LAND = `precision highp float;
-    uniform float uRich,uBoom,uDone[5]; uniform vec2 uEye,uPool[4]; uniform vec4 uKeep,uMeteor,uShell[${SHELLS}],uHue[${SHELLS}]; uniform sampler2D uCloud;
+    uniform float uRich,uBoom,uSmoke,uPrevOn,uDone[5]; uniform vec3 uRing[3]; uniform sampler2D uPrev; uniform vec2 uEye,uPool[4]; uniform vec4 uKeep,uMeteor,uShell[${SHELLS}],uHue[${SHELLS}]; uniform sampler2D uCloud;
     vec4 tap(vec2 p){ return textureLod(uCloud,p,0.); }
     vec3 boom(vec2 w){ vec3 c=vec3(0.); if(uBoom>.004) for(int i=0;i<${SHELLS};i++){ vec4 s=uShell[i]; if(s.w<0.||s.w>1.8) continue; vec2 d=w-s.xy; c+=uHue[i].rgb*uHue[i].w*.58*exp(-s.w*3.4)*(exp(-dot(d,d)*.10)+.8*exp(-dot(d,d)*.9)*exp(-s.w*7.)); } return c; }
     uniform float uTime,uNight,uTree,uShow,uScale,uZoom,uStar,uValley,uFlash; uniform vec3 uAt; uniform vec2 uHalf; varying vec2 v;
@@ -76,6 +76,9 @@ window.makeScene = function (canvas, reduced) {
     float n1(float x){ float i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(hash(vec2(i,7.)),hash(vec2(i+1.,7.)),f); }
     float noise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y); }
     float ridge(float x,float k){ return n1(x*k)*.55+n1(x*k*2.3+9.)*.26+n1(x*k*5.1+3.)*.12+n1(x*k*13.+5.)*.045+n1(x*k*31.)*.018; }
+    // a row of pines, seen from far away: how high the trees stand at x
+    float pine(float x){ float i=floor(x),f=abs(fract(x)-.5+(hash(vec2(i,3.))-.5)*.3),e=max(0.,1.-f/(.27+.16*hash(vec2(i,5.)))); return (e*.62+.38*floor(e*5.)*.2)*(.45+.55*hash(vec2(i,9.))); }
+    float crestAt(float x){ return ${(CROSS.foot + .17).toFixed(2)}-${CROSS.fall}*x*x-.10*smoothstep(0.,2.6,abs(x))+(n1(x*1.7+3.)-.5)*.10; }
     vec2 here(){ return (v*uHalf-uAt.xy)/uScale; }`;
   const layer = (order, z, frag) => {
     const m = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ ...glow, depthTest: z > 0, uniforms: U,
@@ -85,7 +88,7 @@ window.makeScene = function (canvas, reduced) {
   const land = layer(-4, .9995, `
     void main(){
       vec2 p=here(), q=p*pow(uZoom,.55), w=v*uHalf; float px=fwidth(q.y), on=uTree*uShow; q.y-=(1.-uTree)*1.6;
-      if(uTree*uShow>.99&&p.y<${(CROSS.foot - .25).toFixed(2)}-.030*p.x*p.x-.10*smoothstep(0.,2.6,abs(p.x))){ gl_FragColor=vec4(0.); return; }   // hidden by the hill
+      if(uTree*uShow>.99&&p.y<${(CROSS.foot - .25).toFixed(2)}-${CROSS.fall}*p.x*p.x-.10*smoothstep(0.,2.6,abs(p.x))-max(0.,1.-uZoom)*3.-abs(uEye.x)*.35-abs(uEye.y)*.35){ gl_FragColor=vec4(0.); return; }   // hidden by the hill
       float wpx=fwidth(w.x); vec2 eye=uEye/uScale, far=w-uEye; vec3 fire=boom(w);           // the further away, the more it moves with the camera
       vec4 o=vec4(0.);
       // stars, only at night
@@ -95,14 +98,19 @@ window.makeScene = function (canvas, reduced) {
       o+=vec4(mix(vec3(.78,.86,1.),vec3(1.,.92,.78),hb)*st,st*.6);
       vec2 kc=max(uKeep.xy-w,w-uKeep.zw); st*=mix(.35,1.,smoothstep(0.,.3,max(kc.x,kc.y))); o*=mix(.35,1.,smoothstep(0.,.3,max(kc.x,kc.y)));   // quieter behind the title
       float high=smoothstep(-1.2,2.2,q.y);
-      if(q.y>-2.1){
+      if(q.y>${(CROSS.shore - .05).toFixed(2)}){
         float tall=smoothstep(1.15,.8,uHalf.x/uHalf.y); vec2 m=far-vec2(-.55*tall,1.6); float along=m.x*.50+m.y*.866, off2=m.x*.866-m.y*.50;                    // the Milky Way, leaning across the sky
-        vec2 tw=tap(vec2(along*.075,off2*.13)+.21).rg; float bend=off2+(tw.g-.5)*1.5, band=exp(-bend*bend*mix(.42,.80,tall));
-        if(uNight>.01){
-          float lane=smoothstep(.42,.72,tap(vec2(along*.11+.4,off2*.21)).g)*exp(-bend*bend*1.7), milk=band*(.12+1.25*tw.r*tw.r)*(1.-lane*.85)*high*uNight*mix(.42,1.,smoothstep(-.1,.7,max(kc.x,kc.y)));   // softer behind the title
-          o+=vec4(mix(vec3(.30,.40,.70),vec3(.86,.70,.60),exp(-bend*bend*1.4)*tw.r)*milk*mix(.52,.80,tall),milk*.05);
-          vec2 g2=far*9.5,c2=floor(g2),f2=fract(g2)-.5; float h2=hash(c2+7.),r2=length(f2-(vec2(hash(c2+1.),hash(c2+2.))-.5)*.6)/(wpx*9.5);
-          float fine=smoothstep(mix(.80,.62,band),1.,h2)*smoothstep(1.7,.3,r2)*(.10+band*mix(.80,1.15,tall)*(1.-lane))*high*uNight; o+=vec4(vec3(.88,.91,1.)*fine,fine*.5);
+        vec2 tw=tap(vec2(along*.075,off2*.13)+.21).rg; float bend=off2+(tw.g-.5)*1.1;
+        if(uNight>.01){                                                             // a warm core, a wide pale edge, dark lanes of dust, and thousands of small stars
+          float core=exp(-bend*bend*2.6), wide=exp(-bend*bend*mix(.45,.75,tall)), grain=tap(vec2(along*.21,off2*.37)).r*.6+tap(vec2(along*.63,off2*1.1)).g*.4;
+          float lane=smoothstep(.47,.62,tap(vec2(along*.15+.4,off2*.36)).g*.62+tap(vec2(along*.55,off2*1.25)+.3).r*.38)*exp(-(bend+.08)*(bend+.08)*3.2);
+          float calmer=mix(.40,1.,smoothstep(-.1,.7,max(kc.x,kc.y)))*high*uNight;                                                     // softer behind the title
+          vec3 milk=(vec3(.98,.86,.72)*core*(.10+1.15*grain*grain)*.62+vec3(.56,.66,.84)*wide*(.08+grain*grain)*.26)*(1.-lane*.88)*calmer; o+=vec4(milk,milk.g*.12);
+          for(int i=0;i<2;i++){
+            float S=i==0?11.:20.; vec2 g2=far*S+float(i)*31.,c2=floor(g2),f2=fract(g2)-.5; float h2=hash(c2+7.),big=hash(c2+3.),r2=length(f2-(vec2(hash(c2+1.),hash(c2+2.))-.5)*.7)/(wpx*S);
+            float many=(.05+.62*wide*(.35+.9*grain))*(1.-lane*.80), fine=step(1.-many,h2)*smoothstep(.75+1.1*big*big,.15,r2)*(.22+.78*big*big*big)*(.8+.2*sin(uTime*(1.+big*2.)+h2*80.))*calmer;
+            o+=vec4(mix(vec3(.80,.88,1.),vec3(1.,.90,.76),hash(c2+17.))*fine*mix(.75,1.,tall),fine*.5);
+          }
         }
         if(uNight<.99){                                                             // by day, a cooler sky above and five great rays from the sunrise
           float day=1.-uNight, top=smoothstep(-.8,6.,q.y)*.46*day; o=vec4(vec3(.66,.58,.78)*top,top)+o*(1.-top);
@@ -113,7 +121,7 @@ window.makeScene = function (canvas, reduced) {
         }
         if(uRich>.5){
         vec2 cl=vec2(q.x-eye.x*.9,q.y)*vec2(.045,.17); float cd=tap(cl+vec2(uTime*.0021,0.)).r*.62+tap(cl*2.3+vec2(uTime*.0034,.37)).g*.38;   // thin moving cloud
-        float veil=smoothstep(.50,.86,cd)*smoothstep(-1.6,.4,q.y)*smoothstep(9.,3.,q.y)*mix(.60,.42,uNight);
+        float veil=smoothstep(.50,.86,cd)*smoothstep(-1.6,.4,q.y)*smoothstep(9.,3.,q.y)*mix(.60,.26,uNight);
         vec3 cc=mix(vec3(1.,.97,.93),vec3(.105,.130,.215),uNight)+vec3(.50,.32,.17)*exp(-dot(p-vec2(0.,${CROSS.beam.toFixed(2)}),p-vec2(0.,${CROSS.beam.toFixed(2)}))*.10)*uNight*(.35+.65*uStar)*.42+fire*mix(.08,.30,uNight);
         o=vec4(cc*veil,veil)+o*(1.-veil);
         }
@@ -128,12 +136,21 @@ window.makeScene = function (canvas, reduced) {
       float low=exp(-max(q.y+1.7,0.)*.62)*exp(-q.x*q.x*.022);
       vec3 dawn=mix(vec3(.99,.68,.54),vec3(.74,.36,.27),uNight); float da=low*mix(.62,.50,uNight)*(1.+uStar*.25);
       o=vec4(dawn*da,da*mix(.85,.45,uNight))+o*(1.-da*.6);
+      if(uSmoke>.5) for(int i=0;i<${SHELLS};i++){                                    // smoke hangs where a firework opened, and the next one lights it
+        vec4 z=uShell[i]; if(z.w<.15||z.w>6.5) continue; vec2 c0=vec2(z.x+.09*z.w,z.y-.05*z.w), dd=(w-c0)/(.45+.85*uHue[i].w*(1.-exp(-z.w*1.3)));
+        float puff=exp(-dot(dd,dd)*1.7)*smoothstep(.15,.9,z.w)*exp(-z.w*.36)*smoothstep(.26,.74,tap((w-c0)*.13+z.xy*.31+vec2(0.,-z.w*.004)).r)*.85;
+        o=vec4((mix(vec3(.80,.79,.78),vec3(.140,.100,.135),uNight)+fire*.8+uHue[i].rgb*exp(-z.w*1.5)*.30)*puff,puff)+o*(1.-puff);
+      }
+      float under=${CROSS.shore.toFixed(2)}-q.y;                                             // how far below the shore of the lake
+      if(under<px*2.){
       // three ridges, each nearer and darker, with mist lying between them
       for(int i=0;i<3;i++){
-        float k=float(i); vec2 q0=q-eye*(.80-.22*k), q=q0; float top=-1.75-.62*k+ridge(q.x+k*17.3+4.,.30+.10*k)*(1.25-.20*k)-.22*smoothstep(3.,0.,abs(q.x))*k, a=smoothstep(-px,px,top-q.y), deep=top-q.y;
+        float k=float(i); vec2 q0=q-eye*(.80-.22*k), q=q0; float tall=.075+.060*k, wood=smoothstep(.30,.62,n1(q.x*(.8+.35*k)+k*7.+2.)), top=-1.45-.275*k+ridge(q.x+k*17.3+4.,.30+.10*k)*(1.25-.20*k)-.20*smoothstep(3.,0.,abs(q.x))*k+(wood*.8+.2)*tall*max(pine(q.x*(21.-6.*k)),.85*pine(q.x*(28.7-8.*k)+.5)), a=smoothstep(-px,px,top-q.y), deep=top-q.y;
         vec3 night=mix(vec3(.200,.115,.200),vec3(.072,.034,.078),k*.5), day=mix(vec3(.80,.72,.78),vec3(.52,.41,.53),k*.5);
         vec3 s=mix(day,night,uNight); float haze=smoothstep(0.,.95,deep)*(.62-.12*k)*(.8+.4*noise(vec2(q.x*.7+uTime*.012,q.y*2.+k)));
         s=mix(s,mix(vec3(.93,.90,.87),vec3(.270,.160,.235),uNight),haze);
+        vec2 sl=vec2(q.x*.17-q.y*.16*(k-.8)+k*.3,q.y*.34+k*.2); float lean=tap(sl+vec2(clamp(-q.x,-1.,1.)*.014,.017)).r-tap(sl-vec2(0.,.006)).r;   // slopes that face the light, and folds that do not
+        s*=1.+clamp(lean*mix(1.7,4.4,uNight)*(1.+.3*k),-.36,mix(.16,.42,uNight)); s*=1.-.30*(wood*.7+.3)*smoothstep(tall*2.4,0.,deep)*(.4+.6*k*.5)-.22*(tap(q*vec2(.62,1.7)*(1.4-.3*k)).g-.5)*(.4+.3*k);
         s+=vec3(.55,.34,.14)*exp(-max(deep,0.)*7.)*low*.34*mix(.4,1.,uNight);              // the ridge catches the light behind it
         s+=fire*(.10+.34*exp(-max(deep,0.)*3.5))*mix(.35,1.,uNight);
         if(uRich>.5){ float drift=tap(vec2(q.x*.055+uTime*(.0035+.0016*k)+k*.37,q.y*.16+k*.21)).r; float mist=smoothstep(.36,.80,drift)*exp(-(deep-.34)*(deep-.34)*11.)*mix(.66,.30,uNight); s=mix(s,mix(vec3(1.,.965,.92),vec3(.20,.215,.31),uNight)+fire*.15,mist); }
@@ -147,17 +164,29 @@ window.makeScene = function (canvas, reduced) {
           o.rgb+=mix(vec3(.62,.34,.06),vec3(1.,.70,.32),uNight)*(core+air)*shine*mix(.55,1.,uNight);
         }
       }
+      }
+      if(under>-px){                                                                // the lake: the picture above the shore, seen again in moving water
+        float z=1./(under+.09), zz=pow(uZoom,.55), sx=q.x-eye.x*.35;
+        float w1=noise(vec2(sx*(1.3+z*.22),z*2.3+uTime*.42))+noise(vec2(sx*(3.1+z*.5)+uTime*.16,z*5.1-uTime*.58))-1., w2=noise(vec2(sx*(2.1+z*.3)-7.,z*3.7+uTime*.5))-.5, ring=0.;
+        for(int i=0;i<3;i++) if(uRing[i].z<5.){ float l=length(vec2(q.x-uRing[i].x,(q.y-uRing[i].y)*3.6)); l=(l-uRing[i].z*.42)*7.; ring+=exp(-l*l)*exp(-uRing[i].z*.8); }
+        vec3 seen=vec3(0.);
+        for(int i=0;i<3;i++){ float up=under*(2.3+.35*float(i))+w1*(.03+.26*under)+ring*.25+.02; vec2 uv=v*.5+.5+.5*vec2(w2*(.02+.10*under),up+under)*uScale/(zz*uHalf); vec4 r=uv.y<.998?texture2D(uPrev,uv)*uPrevOn:vec4(0.); seen+=(r.rgb+mix(vec3(.95,.90,.90),vec3(.17,.095,.165),uNight)*(1.-r.a))*(.42-.12*float(i)); }
+        vec3 deepc=mix(vec3(.55,.46,.56),vec3(.050,.026,.058),uNight); vec3 lake=mix(deepc,seen/.90,mix(.80,.88,uNight)-.10*smoothstep(0.,1.6,under));
+        lake*=1.+.16*w1; lake+=vec3(1.,.80,.48)*(ring*.50*mix(.5,1.,uNight)+low*exp(-under*16.)*.10);
+        lake=mix(lake,mix(vec3(1.,.97,.92),deepc*3.2,uNight),exp(-under*13.)*.30);     // a thin mist along the far shore
+        o=mix(o,vec4(lake,1.),smoothstep(-px,px,under));
+      }
       float t=smoothstep(0.,.8,on); gl_FragColor=o*t;
     }`);
   const hill = layer(-1, 0, `
     void main(){
       vec2 p=here(); p.y-=(1.-uTree)*-2.2; float px=fwidth(p.y); vec3 fire=boom(v*uHalf); p.x+=uEye.x/uScale*.16*clamp(-p.y-2.6,0.,3.);
-      float crest=${(CROSS.foot + .17).toFixed(2)}-.030*p.x*p.x-.10*smoothstep(0.,2.6,abs(p.x))+(n1(p.x*1.7+3.)-.5)*.10;
-      float blade=n1(p.x*26.)*.055+n1(p.x*61.+4.)*.050*step(.35,n1(p.x*9.)), top=crest+blade, deep=crest-p.y;
+      float crest=crestAt(p.x), gust=tap(vec2(p.x*.050-uTime*.021,.31)).r*1.25-.12+.22*sin(p.x*1.3-uTime*1.25), bx=p.x-(gust-.2)*max(p.y-crest,0.)*1.5;   // the wind crosses the hill and the grass leans with it
+      float blade=n1(bx*26.)*.060+n1(bx*61.+4.)*.070*step(.35,n1(bx*9.))+.10*smoothstep(.72,1.,n1(bx*43.+9.)), top=crest+blade, deep=crest-p.y;
       float a=smoothstep(-px,px,top-p.y); if(a<.002) discard;
       float turf=noise(vec2(p.x*34.+p.y*9.,p.y*13.))*.6+noise(vec2(p.x*90.,p.y*30.))*.4;
       vec3 night=mix(vec3(.062,.034,.064),vec3(.040,.018,.046),smoothstep(0.,1.6,deep)), day=mix(vec3(.38,.30,.38),vec3(.31,.22,.32),smoothstep(0.,1.6,deep));
-      vec3 c=mix(day,night,uNight)*(.72+.56*turf);
+      vec3 c=mix(day,night,uNight)*(.72+.56*turf)*(.86+.42*gust*smoothstep(1.7,0.,deep));
       float pool=exp(-p.x*p.x*.42)*exp(-max(deep+.05,0.)*2.1)*(.55+.45*uStar+uFlash*.4);
       c+=vec3(.62,.40,.17)*pool*(.25+.75*turf)*mix(.35,.62,uNight);                // light from behind spills over the grass
       for(int i=0;i<4;i++){ vec2 d=vec2(p.x-uPool[i].x,(deep-.12)*1.5); c+=vec3(.95,.46,.15)*exp(-dot(d,d)*1.5)*uPool[i].y*(.2+.8*turf)*mix(.22,.46,uNight); }   // the lowest lanterns warm the grass
@@ -181,6 +210,13 @@ window.makeScene = function (canvas, reduced) {
     for (let i = 0; i < 5; i++) { const x = rnd(W - 40, 40), y = rnd(H); for (let r = 26; r > 2; r -= 3) { g.strokeStyle = `rgba(44,28,16,${.5 - r * .012})`; g.lineWidth = 1.8; g.beginPath(); g.ellipse(x, y, r * .55, r * 1.25, 0, 0, 7); g.stroke(); } }   // knots
     const tex = (n, colour) => { const t = new T.CanvasTexture(n); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(1 / .8, 1 / 9); t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); if (colour) t.colorSpace = T.SRGBColorSpace; return t; };
     const wood = new T.MeshStandardMaterial({ map: tex(c, true), bumpMap: tex(b), bumpScale: 1.6, transparent: true, roughness: .86, metalness: 0, envMapIntensity: .30 });
+    wood.onBeforeCompile = sh => {
+      sh.uniforms.uExposure = U.uExposure;
+      sh.fragmentShader = 'uniform float uExposure;\n' + sh.fragmentShader.replace('#include <tonemapping_fragment>', `
+        { vec3 c=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*(gl_FragColor.rgb*uExposure/.6); c=(c*(c+.0245786)-.000090537)/(c*(.983729*c+.4329510)+.238081);
+          c=clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*c,0.,1.); gl_FragColor.rgb=mix(pow(c,vec3(.41666))*1.055-.055,c*12.92,vec3(lessThanEqual(c,vec3(.0031308)))); }`).replace('#include <colorspace_fragment>', '');
+    };
+    wood.toneMapped = false;
     const timber = (w, h, d) => {                      // a beam with slightly worn edges
       const e = .022, q = new T.Shape(), x = w / 2 - e, y = h / 2 - e; q.moveTo(-x, -y); q.lineTo(x, -y); q.lineTo(x, y); q.lineTo(-x, y); q.closePath();
       const m = new T.ExtrudeGeometry(q, { depth: d - 2 * e, bevelEnabled: true, bevelThickness: e, bevelSize: e, bevelSegments: 2 }); m.translate(0, 0, -d / 2 + e);
@@ -232,7 +268,7 @@ window.makeScene = function (canvas, reduced) {
   const awayGeo = new T.BufferGeometry(); awayGeo.setAttribute('position', new T.BufferAttribute(ap, 3)); awayGeo.setAttribute('aS', new T.BufferAttribute(as, 3));
   const away = new T.Points(awayGeo, new T.ShaderMaterial({ ...glow, depthTest: false, uniforms: { ...U, uMap: { value: sheets[0] } },
     vertexShader: `${COMMON} uniform float uPaper; uniform vec2 uHalf; attribute vec3 aS; varying float vA;
-      void main(){ float k=fract(position.y+uTime*.0045*(.6+aS.x)); vec2 p=vec2(uAt.x*.4+position.x*uHalf.x*1.05+sin(uTime*.09+aS.x*40.)*.25,uAt.y+(-1.9+5.6*k)*uScale);
+      void main(){ float k=fract(position.y+uTime*.0045*(.6+aS.x)); vec2 p=vec2(uAt.x*.4+position.x*uHalf.x*1.05+sin(uTime*.09+aS.x*40.)*.25,uAt.y+(-1.35+5.1*k)*uScale);
         float d=(${CAM}.-position.z)/${CAM}.; vec4 mv=viewMatrix*vec4(p*d,position.z,1.); gl_Position=projectionMatrix*mv;   // placed by where it is seen, so only the camera shifts it
         vA=smoothstep(0.,.14,k)*smoothstep(1.,.55,k)*uTree*uShow*uPaper*aS.z*(.88+.12*sin(uTime*(2.+aS.x*3.)+aS.x*50.)); gl_PointSize=max(aS.y*uPx*clamp(uScale,.45,1.3)/${CAM}.,6.); }`,
     fragmentShader: 'uniform sampler2D uMap; uniform float uNight; varying float vA; void main(){ vec4 t=texture2D(uMap,vec2((gl_PointCoord.x-.5)*1.293+.5,1.-gl_PointCoord.y)); if(abs(gl_PointCoord.x-.5)>.386) discard; float a=t.a*vA*mix(.60,.90,uNight); gl_FragColor=vec4(t.rgb*a,a*mix(1.,.8,uNight)); }' }));
@@ -338,7 +374,7 @@ window.makeScene = function (canvas, reduced) {
   const pathGeo = new T.BufferGeometry(); pathGeo.setAttribute('position', new T.BufferAttribute(rp, 3)); pathGeo.setAttribute('aH', new T.BufferAttribute(rh, 3));
   const path = new T.Points(pathGeo, new T.ShaderMaterial({ ...glow, depthTest: false, uniforms: U,
     vertexShader: `${COMMON} uniform float uPath,uShort; attribute vec3 aH; varying float vA,vHot;
-      void main(){ float t=aH.z; vec3 w=vec3(sin(t*9.5)*(.10+2.3*t)+(position.x-sin(t*5.2)*(.12+1.15*t))*mix(.45,1.,t),${(CROSS.foot + .13).toFixed(2)}-.95*pow(t,.92)-.030*pow(sin(t*9.5)*2.3*t,2.),position.z);
+      void main(){ float t=aH.z; vec3 w=vec3(sin(t*9.5)*(.10+2.3*t)+(position.x-sin(t*5.2)*(.12+1.15*t))*mix(.45,1.,t),${(CROSS.foot + .13).toFixed(2)}-.95*pow(t,.92)-${CROSS.fall}*pow(sin(t*9.5)*2.3*t,2.),position.z);
         vec4 mv=viewMatrix*vec4(fixedAt(mix(position,w,uShort)),1.); gl_Position=projectionMatrix*mv;
         float run=pow(.5+.5*sin(aH.x*11.-uTime*1.1),5.); vHot=run; vA=smoothstep(aH.x-.04,aH.x+.02,uPath*1.06)*uTree*uShow*(.50+.50*run)*(.85+.15*sin(uTime*3.+aH.y*60.));
         gl_PointSize=max(uPx*(.07+.10*aH.z+.05*run)*clamp(uScale,.5,2.4)/-mv.z,2.5); }`,
@@ -362,13 +398,13 @@ window.makeScene = function (canvas, reduced) {
 
   /* ---------- fireworks, for the last shared goal and for midnight ---------- */
   /* Every spark is a thin ribbon that follows its own path, so it streaks, droops and fades. The first few of each shell are the trail it climbs on. */
-  const SPARKS = small ? 110 : 170, TRAIL = 7, JOINTS = 7, FN = SHELLS * SPARKS, fd = new Float32Array(FN * 3), fk = new Float32Array(FN * 3);
+  const SPARKS = small ? 150 : 220, TRAIL = 7, JOINTS = 8, FN = SHELLS * SPARKS, fd = new Float32Array(FN * 3), fk = new Float32Array(FN * 3);
   for (let i = 0; i < FN; i++) { const n = i % SPARKS, y = 1 - 2 * (n + .5) / SPARKS, a = n * 2.39996 + rnd(.25, -.25), r = Math.sqrt(1 - y * y), k = rnd(1.06, .80); fd.set([Math.cos(a) * r * k, y * k, Math.sin(a) * r * k], i * 3); fk.set([Math.floor(i / SPARKS), rnd(), n < TRAIL ? 1 : 0], i * 3); }
   const fireGeo = new T.InstancedBufferGeometry(), strip = [], ribs = [];
-  for (let i = 0; i < JOINTS; i++) { strip.push(i / (JOINTS - 1), -1, 0, i / (JOINTS - 1), 1, 0); if (i) ribs.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2, i * 2 - 1, i * 2 + 1); }
+  for (let i = 0; i < JOINTS; i++) { const u = Math.pow(i / (JOINTS - 1), 1.7); strip.push(u, -1, 0, u, 1, 0); if (i) ribs.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2, i * 2 - 1, i * 2 + 1); }
   fireGeo.setAttribute('position', new T.Float32BufferAttribute(strip, 3)); fireGeo.setIndex(ribs); fireGeo.instanceCount = FN;
   fireGeo.setAttribute('aDir', new T.InstancedBufferAttribute(fd, 3)); fireGeo.setAttribute('aK', new T.InstancedBufferAttribute(fk, 3));
-  const RISE = 1.15, LIFE = 3.6, shells = U.uShell.value, shellHue = U.uHue.value, shellKind = Array.from({ length: SHELLS }, () => new T.Vector2());   // kind: x is 1 for a willow, whose sparks hang and fall; y is the height it leaves from
+  const RISE = 1.15, LIFE = 3.6, HANG = 6.6, shells = U.uShell.value, shellHue = U.uHue.value, shellKind = Array.from({ length: SHELLS }, () => new T.Vector2());   // kind: x is 1 for a willow, whose sparks hang and fall; y is the height it leaves from
   const fire = new T.Mesh(fireGeo, new T.ShaderMaterial({ ...glow, side: T.DoubleSide, uniforms: { ...U, uKind: { value: shellKind } },
     vertexShader: `${COMMON} uniform vec4 uShell[${SHELLS}],uHue[${SHELLS}]; uniform vec2 uKind[${SHELLS}],uHalf; attribute vec3 aDir,aK; varying vec4 vC; varying vec2 vR; varying float vHead;
       vec4 S,H; vec2 Q;
@@ -377,13 +413,15 @@ window.makeScene = function (canvas, reduced) {
         t=max(t,0.); float drag=mix(2.5,1.7,Q.x), out1=1.-exp(-t*drag); vec3 p=S.xyz+aDir*H.w*out1; p.y-=H.w*mix(.20,.36,Q.x)*(t-out1/drag)*(1.+.25*aK.y); p.x+=.05*t*t; return p; }
       void main(){ int i=int(aK.x+.5); S=uShell[i]; H=uHue[i]; Q=uKind[i]; float t=S.w, u=position.x, up=aK.z;
         float lag=mix(mix(.10,.16,aK.y)+.06*min(t,1.),.62*min(1.,.25+t*.5),Q.x); lag=mix(lag,.42*(1.-aK.y*.5),up); lag=min(lag,up>.5?t+${RISE}:max(t,0.));
+        float life=mix(1.9,${LIFE}-.5,Q.x)*(.72+.28*aK.y), pop=(1.-up)*(1.-Q.x)*smoothstep(life*.42,life*.55,t)*smoothstep(life*1.12,life*.9,t)*step(.95,fract(sin(floor(uTime*21.)*12.99+aK.y*911.+aK.x*37.)*43758.5)); lag*=1.-.93*pop;   // crackle: a spark bursts white for an instant
         vec4 a=viewMatrix*vec4(way(t-lag*u),1.), b=viewMatrix*vec4(way(t-lag*u-.02),1.); vec2 d=a.xy-b.xy; d=length(d)>1e-5?normalize(d):vec2(0.,1.);
-        float life=mix(1.9,${LIFE}-.5,Q.x)*(.72+.28*aK.y), on=up>.5?smoothstep(-${RISE},-${RISE}+.12,t)*(1.-smoothstep(-.10,.06,t))*(aK.y<.35?1.:.5):step(0.,t)*smoothstep(life,life*.45,t);
-        float wide=max((up>.5?.022:mix(.017,.012,Q.x))*(1.+.6*exp(-t*5.)*(1.-up)),-a.z*1.1*uHalf.y*2./(uPx*${CAM}.)); a.xy+=vec2(-d.y,d.x)*position.y*wide*mix(1.,.45,u)*1.9;
+        float on=up>.5?smoothstep(-${RISE},-${RISE}+.12,t)*(1.-smoothstep(-.10,.06,t))*(aK.y<.35?1.:.5):step(0.,t)*smoothstep(life,life*.45,t);
+        on=max(on,pop*.95);
+        float wide=max((up>.5?.019:mix(.0125,.0100,Q.x))*(1.+.5*exp(-t*5.)*(1.-up))*(1.+1.6*pop),-a.z*1.1*uHalf.y*2./(uPx*${CAM}.)); a.xy+=vec2(-d.y,d.x)*position.y*wide*mix(1.,.40,u)*mix(smoothstep(-.03,.13,u),1.,pop)*2.0;
         gl_Position=projectionMatrix*a; vR=vec2(u,position.y);
         float late=smoothstep(.55,1.3,t)*(1.-up), glint=mix(1.,.25+.95*step(.45,fract(sin(floor(uTime*17.)+aK.y*911.)*43.7)),late*.85);
         vec3 ember=mix(H.rgb,vec3(1.,.42,.12),.55*Q.x+.25); vHead=glint;
-        vC=vec4(mix(mix(vec3(1.,.97,.90),H.rgb,smoothstep(.02,.40,t+u*.3)),ember,smoothstep(.9,2.2,t)*.6),on*uShow); if(up>.5) vC.rgb=vec3(1.,.80,.48); }`,
+        vC=vec4(mix(mix(vec3(1.,.97,.90),H.rgb,smoothstep(.02,.40,t+u*.3)),ember,smoothstep(.9,2.2,t)*.6),on*uShow); if(up>.5) vC.rgb=vec3(1.,.80,.48); vC.rgb=mix(vC.rgb,vec3(1.,.97,.90),pop); }`,
     fragmentShader: `uniform float uNight; varying vec4 vC; varying vec2 vR; varying float vHead; void main(){
         float line=exp(-vR.y*vR.y*5.), fall=pow(1.-vR.x,1.6), a=line*fall*vC.a*mix(.75,1.,vHead); vec3 c=mix(vC.rgb,vec3(1.,.98,.92),smoothstep(.16,0.,vR.x)*exp(-vR.y*vR.y*9.)*.75*vHead);
         gl_FragColor=vec4(mix(c*c*.70,c*1.15,uNight)*a,a*mix(.95,.15,uNight)); }` }));
@@ -427,9 +465,39 @@ window.makeScene = function (canvas, reduced) {
   function label(b, name) {
     if (b.lit) { b.lit.map.dispose(); b.uName.value = blank; b.lit = null; }
     b.uOn.value = name ? 1 : 0; if (!name) return;
-    b.uName.value = nameplate(name); b.lit = { name, map: b.uName.value };
+    b.uName.value = nameplate(name); b.lit = { name, map: b.uName.value, n: ++litN };
   }
-  let rung = null, plain = false;                      // plain: no names, for a picture that leaves the site
+  let litN = 0, rung = null, plain = false;                      // plain: no names, for a picture that leaves the site
+
+  /* ---------- the picture is drawn off screen first, so bright things can glow softly and the lake can show it again ---------- */
+  const post = renderer.capabilities.isWebGL2 && (() => {
+    const soft = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float'), rt = (o = {}) => new T.WebGLRenderTarget(4, 4, { depthBuffer: false, type: soft ? T.HalfFloatType : T.UnsignedByteType, ...o });
+    const full = rt({ depthBuffer: true, samples: 4, type: T.UnsignedByteType }), half = rt({ type: T.UnsignedByteType }), down = [rt(), rt(), rt(), rt()], up = [rt(), rt(), rt()];
+    const stage = new T.Scene(), eye = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new T.Mesh(new T.PlaneGeometry(2, 2)); quad.frustumCulled = false; stage.add(quad);
+    const pass = (frag, more = {}) => new T.ShaderMaterial({ depthTest: false, depthWrite: false, blending: T.NoBlending, uniforms: { a: { value: null }, px: { value: new T.Vector2() }, uNight: U.uNight, ...more },
+      vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: 'precision highp float; uniform sampler2D a; uniform vec2 px; uniform float uNight; varying vec2 v;\nvec4 four(sampler2D t,float r){ return (texture2D(t,v+px*vec2(-r,-r))+texture2D(t,v+px*vec2(r,-r))+texture2D(t,v+px*vec2(-r,r))+texture2D(t,v+px*vec2(r,r)))*.25; }\n' + frag });
+    const copy = pass('void main(){ gl_FragColor=texture2D(a,v); }'), shrink = pass('void main(){ gl_FragColor=four(a,1.)*.6+texture2D(a,v)*.4; }');
+    const bright = pass('void main(){ vec4 c=four(a,1.); float l=max(c.r,max(c.g,c.b)); gl_FragColor=vec4(c.rgb*smoothstep(mix(.86,.50,uNight),1.,l)*mix(c.a,1.,uNight),1.); }');
+    const grow = pass('uniform sampler2D b; uniform float k; void main(){ vec4 c=four(a,1.)*.55+(texture2D(a,v+px*vec2(1.6,0.))+texture2D(a,v-px*vec2(1.6,0.))+texture2D(a,v+px*vec2(0.,1.6))+texture2D(a,v-px*vec2(0.,1.6)))*.1125; gl_FragColor=c*k+texture2D(b,v); }', { b: { value: null }, k: { value: .8 } });
+    const last = pass('uniform sampler2D b; uniform float k; float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); } void main(){ vec4 c=texture2D(a,v); vec3 g=texture2D(b,v).rgb*k; g=g/(1.+g*.6); c.rgb+=g*(1.-c.rgb*.75)+(h(gl_FragCoord.xy)-.5)/255.*c.a; gl_FragColor=vec4(c.rgb,max(c.a,min(1.,max(g.r,max(g.g,g.b))*.35))); }', { b: { value: null }, k: { value: 0 } });
+    const go = (m, from, to) => { quad.material = m; m.uniforms.a.value = from.texture; m.uniforms.px.value.set(1 / from.width, 1 / from.height); renderer.setRenderTarget(to); renderer.render(stage, eye); };
+    return {
+      size(w, h) {
+        full.setSize(w, h); half.setSize(w >> 1, h >> 1); U.uPrevOn.value = 0;
+        down.forEach((t, i) => t.setSize(Math.max(2, w >> i + 2), Math.max(2, h >> i + 2))); up.forEach((t, i) => t.setSize(down[i].width, down[i].height));
+      },
+      draw(glowing) {
+        U.uPrev.value = half.texture; renderer.setRenderTarget(full); renderer.render(scene, camera);
+        go(copy, full, half); U.uPrevOn.value = 1;
+        if (glowing) {
+          go(bright, half, down[0]); for (let i = 1; i < 4; i++) go(shrink, down[i - 1], down[i]);
+          for (let i = 2; i >= 0; i--) { grow.uniforms.b.value = down[i].texture; go(grow, i === 2 ? down[3] : up[i + 1], up[i]); }
+          last.uniforms.b.value = up[0].texture;
+        }
+        last.uniforms.k.value = glowing ? .16 + .09 * U.uNight.value : 0; go(last, full, null);
+      },
+    };
+  })();
 
   /* ---------- layout ---------- */
   const base = { s: 1, x: 0, y: 0 }, home = { s: 1, x: 0, y: 0 }, zoom = { z: 1, x: 0, y: 0 };
@@ -445,7 +513,7 @@ window.makeScene = function (canvas, reduced) {
   }
   function fit(w, h, slot, ratio) {
     W = w; H = h;
-    renderer.setPixelRatio(ratio); renderer.setSize(W, H, false);
+    renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); if (post) post.size(canvas.width, canvas.height);
     camera.aspect = W / H; camera.updateProjectionMatrix();
     visH = 2 * Math.tan(FOV * Math.PI / 360) * CAM; visW = visH * W / H;
     U.uPx.value = H * ratio * 1.2;
@@ -473,7 +541,7 @@ window.makeScene = function (canvas, reduced) {
   }
 
   /* ---------- input ---------- */
-  const eye = U.uEye.value; let calm = 1, meteorIn = 9;    // calm: 1 while the lanterns float freely, 0 while one is being shown
+  const eye = U.uEye.value, tilt = { x: 0, y: 0 }, lift = { k: 0 }; let calm = 1, meteorIn = 9;    // calm: 1 while the lanterns float freely, 0 while one is being shown
   const ptr = { x: 99, y: 99, on: 0 };
   let spinV = 0, scrollTo = 0, night = -1;
   const api = {
@@ -486,8 +554,14 @@ window.makeScene = function (canvas, reduced) {
     hold: false,                                       // true while a new wish is being shown: the lanterns stop drifting
     lanterns: balls.length - 1,                         // how many can carry a name
     secret,
-    /* Names for the lanterns, newest first */
-    names(list) { const spread = balls.map((_, i) => i * 7 % balls.length).filter(i => i !== secret); balls.forEach((b, i) => { const n = list[spread.indexOf(i)] || ''; if ((b.lit?.name || '') !== n) label(b, n); }); },
+    /* Names for the lanterns, newest first. A lantern keeps its name for as long as the name is on the list. */
+    names(list) {
+      const has = new Map();
+      balls.forEach((b, i) => { if (b.lit && i !== secret && list.includes(b.lit.name) && !(has.get(b.lit.name)?.lit.n > b.lit.n)) has.set(b.lit.name, b); });
+      balls.forEach((b, i) => { if (b.lit && i !== secret && has.get(b.lit.name) !== b) label(b, ''); });
+      const free = balls.map((_, i) => i * 7 % balls.length).filter(i => i !== secret && !balls[i].lit).map(i => balls[i]);
+      for (const n of list) if (!has.has(n) && free.length) label(free.shift(), n);
+    },
     nameAt(i) { return balls[i]?.lit?.name || ''; },
     /* Light the lantern that is nearest the reader. Returns it with the zoom that brings it to the middle. */
     lightUp(name, z = 3.6) {
@@ -545,6 +619,15 @@ window.makeScene = function (canvas, reduced) {
       shells[i].set(x, y, -1.5, -RISE); shellHue[i].set(...HUES[hue], size * Math.min(1, visW / 9 + .35) * (willow ? 1.12 : 1)); shellKind[i].set(willow ? 1 : 0, U.uAt.value.y - 2.3 * U.uScale.value); fire.visible = true;
     },
     meteor() { meteorIn = 0; },
+    onburst: null,                                     // called as a firework opens, with where it is across the screen and its size
+    /* How far the phone is tilted, from -1 to 1 each way */
+    tilt(x, y) { tilt.x = clamp(x, -1, 1); tilt.y = clamp(y, -1, 1); },
+    /* A wish that has just come in: its lantern rises off the lake to its place by the cross */
+    arrive(name) {
+      const b = balls.find(b => b.lit?.name === name); if (!b || reduced()) return false;
+      const x = (b.s < .5 ? -1 : 1) * (1.5 + .7 * ((b.s * 9) % 1)), y = CROSS.shore - .42; b.up = { t: 0, x, y };
+      U.uRing.value.reduce((a, r) => r.z > a.z ? r : a).set(x * Math.pow(U.uZoom.value, .55), y, 0); return true;
+    },
     get crossAt() { return [U.uAt.value.x, U.uAt.value.y + CROSS.beam * U.uScale.value]; },
     /* Draw the cross and the hill by themselves at w by h pixels, inside `slot`, and hand the canvas to `use`. The screen never shows it. */
     portrait(w, h, slot, use) {
@@ -552,7 +635,7 @@ window.makeScene = function (canvas, reduced) {
       const kept = {}, z = { ...zoom }, spun = spinV, to = scrollTo, light = api.light, burst = U.uBurst.value.z, on = U.uPtr.value.z, seen = eye.clone(), boomed = U.uBoom.value, float = calm, fell = U.uMeteor.value.w; posing = true; U.uMeteor.value.w = 9;
       for (const k in want) { kept[k] = U[k].value; U[k].value = want[k]; }
       Object.assign(zoom, { z: 1, x: 0, y: 0 }); spinV = scrollTo = 0; plain = api.light = true; U.uBurst.value.z = 9; U.uPtr.value.z = 0;
-      try { fit(w, h, slot, 1); render(0); use(canvas); }
+      try { fit(w, h, slot, 1); render(0); render(0); use(canvas); }
       finally {
         posing = false; eye.copy(seen); U.uMeteor.value.w = fell; U.uBoom.value = boomed; calm = float;
         for (const k in want) U[k].value = kept[k];
@@ -575,13 +658,14 @@ window.makeScene = function (canvas, reduced) {
      while everything nearer or further away slides past it. */
   function look(dt, still) {
     const t = U.uTime.value, p = U.uPtr.value, free = still || posing ? 0 : calm / Math.max(1, zoom.z * zoom.z), wide = Math.min(1, .55 + visW / 40);
-    const x = (Math.sin(t * .13) * .72 + Math.sin(t * .071) * .28 + p.z * clamp(p.x / visW, -.5, .5) * .9) * free * wide, y = (Math.sin(t * .097) * .30 + p.z * clamp(p.y / visH, -.5, .5) * .4) * free * wide, e = posing ? 1 : 1 - Math.exp(-dt * 1.8);
+    const x = (Math.sin(t * .13) * .72 + Math.sin(t * .071) * .28 + p.z * clamp(p.x / visW, -.5, .5) * .9 + tilt.x * 1.25) * free * wide, y = (Math.sin(t * .097) * .30 + p.z * clamp(p.y / visH, -.5, .5) * .4 + tilt.y * .55) * free * wide, e = posing ? 1 : 1 - Math.exp(-dt * (tilt.x || tilt.y ? 5 : 1.8));
     eye.x += (x - eye.x) * e; eye.y += (y - eye.y) * e;
     camera.position.set(eye.x, eye.y, CAM); camera.updateProjectionMatrix();
     const m = camera.projectionMatrix.elements; m[8] = -m[0] * eye.x / CAM; m[9] = -m[5] * eye.y / CAM; camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
   }
   function render(dt) {
     dt = Math.min(dt, .05);
+    for (const r of U.uRing.value) r.z += dt;
     const still = reduced();
     if (!still) { U.uTime.value += dt; if (!api.hold) U.uSpin.value += (.014 + spinV) * dt; }
     else if (!api.hold) U.uSpin.value += spinV * dt;   // with reduced motion the lanterns move only when a finger moves them
@@ -590,7 +674,7 @@ window.makeScene = function (canvas, reduced) {
     U.uVel.value *= Math.exp(-dt * 2.5);
     U.uBurst.value.z += dt; place();
     clock += dt; ink.material.uniforms.uClock.value = clock;
-    if (fire.visible) { let on = false; for (const q of shells) { q.w += dt; if (q.w < LIFE) on = true; } fire.visible = on; }
+    if (fire.visible) { let on = false; for (const q of shells) { const was = q.w; q.w += dt; if (was < 0 && q.w >= 0) api.onburst?.(q.x / visW, shellHue[shells.indexOf(q)].w); if (q.w < HANG) on = true; } fire.visible = on; U.uSmoke.value = on && U.uRich.value ? 1 : 0; }
     const p = U.uPtr.value, e = 1 - Math.exp(-dt * 9);
     p.x += (ptr.x - p.x) * e; p.y += (ptr.y - p.y) * e; p.z += (ptr.on - p.z) * (1 - Math.exp(-dt * 5));
     calm += ((still || api.hold ? 0 : 1) - calm) * (posing ? 0 : 1 - Math.exp(-dt * 3.5)); look(dt, still);
@@ -599,7 +683,7 @@ window.makeScene = function (canvas, reduced) {
     if (top) { boomLight.position.set(shells[lead].x, shells[lead].y, 3); boomLight.color.setRGB(shellHue[lead].x, shellHue[lead].y, shellHue[lead].z); }
     const fall = U.uMeteor.value;                      // a shooting star every half minute or so, by night
     if (fall.w < 1) fall.w += dt / .95; else if (!still && !posing && (meteorIn -= dt) < 0) { meteorIn = 18 + Math.random() * 22; const side = Math.random() < .5 ? -1 : 1; fall.set(-side * visW * (.05 + Math.random() * .3), visH * (.18 + Math.random() * .24), side > 0 ? -.42 - Math.random() * .3 : Math.PI + .42 + Math.random() * .3, 0); }
-    if (night !== U.uNight.value) { night = U.uNight.value; renderer.toneMappingExposure = 1.1 - night * .2; key.intensity = 2.4 - night * 1.5; }
+    if (night !== U.uNight.value) { night = U.uNight.value; U.uExposure.value = 1.1 - night * .2; key.intensity = 2.4 - night * 1.5; }
 
     const t = U.uTime.value, wT = U.uTree.value, s = U.uScale.value, at = U.uAt.value, show = U.uShow.value, c = Math.cos(U.uSpin.value), n = Math.sin(U.uSpin.value);
     const there = wT * show > .002;
@@ -608,6 +692,7 @@ window.makeScene = function (canvas, reduced) {
     for (const b of balls) b.m.visible = there;
     const near = [];
     if (there) {
+      const span = visH / s + 1.8, roof = (visH / 2 - at.y) / s + .9;   // for the lanterns that all rise together
       balls.forEach(b => {
         v.set(b.p[0] * c + b.p[2] * n, b.p[1], b.p[2] * c - b.p[0] * n);
         const q0 = b.s * 40, air = Math.sin(t * .23 - v.x * .38) + .5 * Math.sin(t * .41 + v.y * .5 + v.z * .3);   // one breeze that passes from lantern to lantern
@@ -615,16 +700,23 @@ window.makeScene = function (canvas, reduced) {
           v.x += calm * (Math.sin(t * (.10 + .11 * b.s) + q0) * .34 + air * .11); v.z += calm * Math.cos(t * (.09 + .08 * (1 - b.s)) + q0 * 1.7) * .34;
           v.y += calm * (Math.sin(t * (.13 + .12 * ((b.s * 7) % 1)) + q0 * 2.3) * .27 + Math.sin(t * .63 + q0) * .035);
         }
+        if (lift.k > 0) { v.y += span * step(lift.k * 1.45 - b.s * .45, 0, 1); if (v.y > roof) v.y -= span; }
         near.push({ x: v.x, y: v.y, z: v.z, k: 1 / (toWood(v.x, v.y, v.z) ** 2 + .3), b });
         v.multiplyScalar(s).add(at);
+        let born = 1;
+        if (b.up) {                                     // from the lake, slowly at first, growing as it comes nearer
+          b.up.t += dt / 7.5; const q = step(b.up.t, 0, 1), a = 1 - q, far = 1 + 3.2 * s / CAM; born = .5 + .5 * q + .45 * Math.sin(q * Math.PI);
+          v.x = v.x * q + (at.x + (b.up.x + Math.sin(q * 5) * .25) * s) * far * a; v.y = v.y * q + (at.y + b.up.y * s) * far * a; v.z = v.z * q - 3.2 * s * a;
+          if (b.up.t >= 1) b.up = null;
+        }
         const dx = v.x - p.x, dy = v.y - p.y, l = Math.hypot(dx, dy) + 1e-3, k = Math.max(0, 1 - l / 1.4) * p.z;
         v.x += dx / l * k * .2; v.y += dy / l * k * .1;
         let sw = calm * (Math.sin(t * (.45 + .5 * b.s) + b.s * 20) * .045 - air * .045) - spinV * .06 + dx / l * k * .3;
         if (b.hit) { b.hit.t += dt; sw += Math.sin(b.hit.t * 6) * b.hit.a * .5 * Math.exp(-b.hit.t * 1.5); if (b.hit.t > 4) b.hit = null; }
         b.w = [v.x, v.y, v.z];
         v.z += (b.front || 0) * s;
-        const far = clamp(.86 + b.p[2] * c * .03, .7, 1), grown = Math.max(1e-4, b.size * s * far * (b.lit ? 1.25 : 1) * (b.grow || 1) * step(wT * show, b.s * .4, b.s * .4 + .6));
-        b.m.renderOrder = 3;
+        const far = clamp(.86 + b.p[2] * c * .03, .7, 1), grown = Math.max(1e-4, b.size * s * far * (b.lit ? 1.25 : 1) * (b.grow || 1) * born * step(wT * show, b.s * .4, b.s * .4 + .6));
+        b.m.renderOrder = b.up && b.up.t < .5 ? -1.7 : 3;
         const lx = at.x - v.x, ly = at.y + CROSS.beam * s - v.y, ll = Math.hypot(lx, ly) + 1e-3, f = t * (1.6 + b.s) + q0;
         b.uKey.value.set(lx / ll, ly / ll, U.uLit.value * wT * clamp(1.25 - ll / (4.6 * s), 0, 1) * (.35 + .65 * U.uNight.value));
         b.uFire.value = (still ? 1 : 1 + .055 * Math.sin(f * 2.3) * Math.sin(f * 1.31 + 1) + .035 * Math.sin(f * 5.7) - .10 * Math.pow(Math.max(0, Math.sin(f * .37)), 24)) * (1 + clamp(b.p[2] * c - b.p[0] * n, -4, 0) * .06);
@@ -637,7 +729,7 @@ window.makeScene = function (canvas, reduced) {
       const g = step(wT, 0, .8);
       cross.position.set(at.x, at.y - (1 - g) * 2.2 * s, 0); cross.scale.setScalar(Math.max(1e-4, s)); cross.userData.wood.opacity = g * show;
       cross.rotation.y = -.20 + clamp(spinV, -3, 3) * .05 - eye.x * .10;
-      const lampK = s * s * wT * show * U.uPaper.value * (.35 + .65 * U.uNight.value), low = near.map(o => ({ x: o.x, k: Math.exp(-(o.y + 2.6) * 1.15) * U.uPaper.value * o.b.uFire.value }));
+      const lampK = s * s * wT * show * U.uPaper.value * (.35 + .65 * U.uNight.value), low = near.map(o => ({ x: o.x, k: Math.min(1, Math.exp(-(o.y + 2.6) * 1.15)) * U.uPaper.value * o.b.uFire.value }));
       strongest(near, 3).forEach((o, i) => { lampsOn[i].position.set(at.x + o.x * s, at.y + o.y * s, o.z * s); lampsOn[i].intensity = o.k * 3.2 * lampK * o.b.uFire.value; });
       strongest(low, 4).forEach((o, i) => U.uPool.value[i].set(o.x, o.k * 2.2));
       halo.position.set(at.x, at.y + CROSS.beam * s, -1.2 * s); halo.scale.setScalar((9 + 3 * U.uStar.value) * s);
@@ -647,13 +739,13 @@ window.makeScene = function (canvas, reduced) {
     glint.visible = !!(there && h && h.t < .9);
     if (glint.visible) { glint.position.set(rung.w[0] - rung.size * s * .3, rung.w[1] + rung.size * s * .35, rung.w[2] + rung.size * s * 1.1); glint.scale.setScalar(rung.size * s * (6 + h.t * 3)); glint.rotation.z = h.t * .5; glint.material.uniforms.uK.value = Math.sin(Math.min(1, h.t / .9) * Math.PI); }
     lights.visible = there;
-    renderer.render(scene, camera);
+    if (post) post.draw(U.uRich.value > .5); else renderer.render(scene, camera);
     if (++frames > 45 && !api.light && (share > .4 || U.uRich.value || ratio > 2)) {
       slow = slow * .95 + dt * .05;
       if (slow > .028) {
         if (share > .4) { share -= .2; geo.setDrawRange(0, Math.round(N * share)); }
-        else if (U.uRich.value) U.uRich.value = 0;      // then the cloud and the mist; the Milky Way always stays
-        else { ratio = 2; renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); U.uPx.value = H * ratio * 1.2; }
+        else if (U.uRich.value) U.uRich.value = 0;      // then the glow, the cloud and the mist; the Milky Way and the lake always stay
+        else { ratio = 2; renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); if (post) post.size(canvas.width, canvas.height); U.uPx.value = H * ratio * 1.2; }
         slow = 0; frames = 0;
       }
     }

@@ -105,13 +105,27 @@ function midnight() {
   App.fanfare(); setTimeout(App.fanfare, 1100);
   App.cheer('Happy New Year, Pu Letkhoneh Sonlepahte!', `Welcome, ${YEAR}`, 9000);
   if (!s) return;
-  restUntil = performance.now() + 16000;
+  restUntil = performance.now() + 20000;
   flash(1.4); to(s.U.uGold, 1, 3);
   if (!reduced()) {
     const [x, y] = s.crossAt; s.firework(x, y + .6, 3, 0); s.firework(x, y + .6, 2.1, 1);
     gsap.fromTo(s.U.uStar, { value: 1.8 }, { value: lit > 0 ? 1 : 0, duration: 7, ease: 'power1.in' });
     gsap.delayedCall(.9, () => volley(24, .55));
+    finale(s);
   }
+}
+/* The page steps aside, the lanterns all rise, the view opens out over the lake, and gold sparks write the new year */
+function finale(s) {
+  const f = s.finale(), N = f.U, soft = 'sine.inOut', t = gsap.timeline({ onComplete: end });
+  let over = false;
+  function end() { if (over) return; over = true; t.kill(); f.end(); body.classList.remove('finale'); hooks.open.splice(hooks.open.indexOf(end), 1); removeEventListener('pointerdown', hurry); gsap.to(s.zoom, { z: 1, x: 0, y: 0, duration: 1.2, ease: 'power2.inOut', overwrite: true }); }
+  const hurry = () => { if (t.time() > 1.5) t.timeScale(4); };          // a tap brings the page back sooner
+  body.classList.add('finale'); hooks.open.push(end); addEventListener('pointerdown', hurry);
+  gsap.killTweensOf(s.zoom);
+  t.to(s.zoom, { ...f.view, duration: 4.5, ease: 'power2.inOut' }, 0).to(f.lift, { k: 1, duration: 13, ease: soft }, .6)
+    .fromTo(N.uClock, { value: 0 }, { value: 2.6, duration: 3.4, ease: 'none' }, 2.2).to(N.uGlow, { value: 1, duration: 1.2 }, 5).to(N.uGlow, { value: 0, duration: 1.5 }, 7)
+    .fromTo(N.uGone, { value: 0 }, { value: 2.6, duration: 3, ease: 'none' }, 10.6)
+    .to(s.zoom, { z: 1, x: 0, y: 0, duration: 4, ease: 'power2.inOut' }, 11.4).add(() => body.classList.remove('finale'), 13.6);
 }
 
 /* ---------- fireworks whenever someone asks for them ---------- */
