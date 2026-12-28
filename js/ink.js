@@ -1,6 +1,6 @@
 /* Saving or sharing a name written in gold dust. The picture is drawn here on the phone and is never uploaded. */
 {
-const $ = id => document.getElementById(id), W = 1080, H = 1350, NAME = 'puletkhonehsonlepah-christmas-name.png';
+const $ = id => document.getElementById(id), W = 1080, H = 1350, NAME = 'puletkhonehsonlepah-new-year-name.png';
 let strokes = [], pen = null, file = null, making = null, timer;
 const seeded = n => () => (n = n * 16807 % 2147483647) / 2147483647;
 
@@ -10,15 +10,15 @@ function sprite(inner, outer) {
   r.addColorStop(0, inner); r.addColorStop(.3, outer); r.addColorStop(1, outer.replace(/[\d.]+\)$/, '0)'));
   g.fillStyle = r; g.fillRect(0, 0, 64, 64); return c;
 }
-/* The dark evergreen background of a picture: soft lights and snow. Leaves the canvas adding light. */
+/* The midnight blue background of a picture: soft lights and stars. Leaves the canvas adding light. */
 function backdrop(g, W, H, rnd) {
   const bg = g.createRadialGradient(W / 2, H * .44, 60, W / 2, H * .44, H * .72);
-  bg.addColorStop(0, '#0d3f29'); bg.addColorStop(.55, '#062014'); bg.addColorStop(1, '#030e08');
+  bg.addColorStop(0, '#17305f'); bg.addColorStop(.55, '#0a1630'); bg.addColorStop(1, '#040814');
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
   g.globalCompositeOperation = 'lighter';
-  const soft = sprite('rgba(255,195,130,.5)', 'rgba(250,165,85,.4)'), snow = sprite('rgba(255,255,255,.9)', 'rgba(230,235,255,.45)');
+  const soft = sprite('rgba(255,195,130,.5)', 'rgba(250,165,85,.4)'), star = sprite('rgba(255,255,255,.9)', 'rgba(230,235,255,.45)');
   for (let i = 0; i < 26; i++) { const s = 60 + rnd() * 150; g.globalAlpha = .05 + rnd() * .12; g.drawImage(soft, rnd() * W - s / 2, rnd() * H - s / 2, s, s); }   // lights out of focus
-  for (let i = 0; i < 190; i++) { const s = 4 + rnd() * rnd() * 16; g.globalAlpha = .2 + rnd() * .5; g.drawImage(snow, rnd() * W, rnd() * H, s, s); }
+  for (let i = 0; i < 190; i++) { const s = 4 + rnd() * rnd() * 16; g.globalAlpha = .2 + rnd() * .5; g.drawImage(star, rnd() * W, rnd() * H, s, s); }
 }
 function picture() {
   const c = document.createElement('canvas'), g = c.getContext('2d'), rnd = seeded(41);
@@ -45,8 +45,8 @@ function picture() {
     }
   }
   g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
-  g.textAlign = 'center'; g.fillStyle = '#e1cb9f'; g.font = '400 54px Marcellus, Georgia, serif'; g.fillText('Pu Letkhoneh Sonlepahte Christmas', W / 2, H - 118);
-  g.fillStyle = '#b8c7be'; g.font = '400 28px Hind, sans-serif'; g.fillText('Merry Christmas from all of us', W / 2, H - 70);
+  g.textAlign = 'center'; g.fillStyle = '#e1cb9f'; g.font = '400 48px Marcellus, Georgia, serif'; g.fillText('Pu Letkhoneh Sonlepahte New Year 2027', W / 2, H - 118);
+  g.fillStyle = '#bbc3d3'; g.font = '400 28px Hind, sans-serif'; g.fillText('Happy New Year from all of us', W / 2, H - 70);
   return new Promise((ok, no) => c.toBlob(b => b ? ok(new File([b], NAME, { type: 'image/png' })) : no(new Error('No picture')), 'image/png'));
 }
 const buttons = on => { for (const id of ['wipe-ink', 'save-ink', 'share-ink']) $(id).disabled = !on; };

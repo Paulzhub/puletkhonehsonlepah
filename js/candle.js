@@ -1,4 +1,4 @@
-/* Candlelight: the tree dims and one candle lights the screen. A finger moves the flame like moving air,
+/* Candlelight: the hilltop dims and one candle lights the screen. A finger moves the flame like moving air,
    a quick swipe puts it out, and a tap lights it again. The candle itself is drawn in scene.js. */
 {
 const $ = id => document.getElementById(id), { hooks, D, reduced } = App, bar = $('candlebar');

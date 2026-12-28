@@ -1,4 +1,4 @@
-/* The shared goals, the countdown to Christmas, the snowstorm and the golden bauble. */
+/* The shared goals, the countdown to the new year, the fireworks and the golden lantern. */
 {
 const $ = id => document.getElementById(id), body = document.body;
 const { hooks, D, reduced } = App;
@@ -15,24 +15,24 @@ App.cheer = (title, text = '', ms = 6000) => {
 };
 function hideCheer() { clearTimeout(cheerTimer); gsap.to($('cheer'), { autoAlpha: 0, y: -14, duration: D(.6), overwrite: true }); }
 
-/* ---------- celebrations wait their turn until the tree is in view ---------- */
+/* ---------- celebrations wait their turn until the hilltop is in view ---------- */
 const queue = []; let restUntil = 0;
-const treeInView = () => App.ready && App.view === 'home' && !body.classList.contains('free') && !document.hidden && !document.querySelector('dialog[open]');
-const free = () => treeInView() && !body.classList.contains('touring');
+const inView = () => App.ready && App.view === 'home' && !body.classList.contains('free') && !document.hidden && !document.querySelector('dialog[open]');
+const free = () => inView() && !body.classList.contains('touring');
 function pump() { if (queue.length && free() && performance.now() > restUntil) { restUntil = performance.now() + 7500; queue.shift()(); } }
-function volley(n, gap = .55) { for (let i = 0; i < n; i++) gsap.delayedCall(i * gap, () => { if (treeInView()) App.scene?.firework(); }); }
+function volley(n, gap = .55) { for (let i = 0; i < n; i++) gsap.delayedCall(i * gap, () => { if (inView()) App.scene?.firework(); }); }
 function flash(k = 1) { const s = App.scene; if (s && !reduced()) gsap.timeline().to(s.U.uFlash, { value: k, duration: .5 }).to(s.U.uFlash, { value: 0, duration: 2.2 }); }
 
 /* ---------- shared goals ---------- */
 /* `next` finishes "2 more ..."; `show` turns the effect on */
 const to = (u, value, s, ease = 'power1.inOut') => gsap.to(u, { value, duration: D(s), ease, overwrite: true });
 const GOALS = [
-  { at: 5, name: 'The star blazes', next: 'for a blazing star', show: (U, on) => to(U.uStar, on, 2.5) },
-  { at: 10, name: 'Five great lights shine', next: 'for five great lights', show: (U, on) => { const a = U.uDone.value; a.forEach((_, i) => gsap.to(a, { [i]: on, duration: D(1.2), delay: D(on ? i * .35 : 0), overwrite: 'auto' })); } },
-  { at: 15, name: 'A gold ribbon winds round the tree', next: 'for a ribbon of gold', show: (U, on) => to(U.uRibbon, on, 4.5) },
-  { at: 20, name: 'Gifts land under the tree', next: 'for gifts under the tree', show: (U, on) => to(U.uGifts, on, 2.4, 'none') },
-  { at: 25, name: 'Northern lights fill the sky', next: 'for the northern lights', show: (U, on) => to(U.uAurora, on, 5) },
-  { at: 30, name: 'Fireworks over the tree', next: 'for fireworks', show: (U, on) => { works = !!on; } },
+  { at: 3, name: 'Light breaks behind the cross', next: 'for light behind the cross', show: (U, on) => to(U.uStar, on, 2.5) },
+  { at: 6, name: 'Five great stars shine', next: 'for five great stars', show: (U, on) => { const a = U.uDone.value; a.forEach((_, i) => gsap.to(a, { [i]: on, duration: D(1.2), delay: D(on ? i * .35 : 0), overwrite: 'auto' })); } },
+  { at: 9, name: 'A path of light climbs the hill', next: 'for a path of light', show: (U, on) => to(U.uPath, on, 4.5) },
+  { at: 12, name: 'Lamps light the whole valley', next: 'to light the valley', show: (U, on) => to(U.uValley, on, 4) },
+  { at: 16, name: 'Northern lights fill the sky', next: 'for the northern lights', show: (U, on) => to(U.uAurora, on, 5) },
+  { at: 20, name: 'Fireworks over the valley', next: 'for fireworks', show: (U, on) => { works = !!on; } },
 ];
 let works = false, lit = 0;
 const level = n => GOALS.filter(g => n >= g.at).length;
@@ -45,7 +45,7 @@ $('goal-list').append(...GOALS.map(g => {
   const li = document.createElement('li'), n = document.createElement('b'), t = document.createElement('span'), s = document.createElement('small');
   n.textContent = g.at; t.textContent = g.name; li.append(n, t, s); return li;
 }));
-let wanted = 0, seen = store.get('puletkhonehsonlepah-goal');
+let wanted = 0, seen = store.get('puletkhonehsonlepah-goal-' + window.SITE.event);
 function count(n, sure) {
   const l = level(n), next = GOALS[l], left = next && next.at - n;
   $('goal-n').textContent = next ? `${n} of ${next.at} wishes` : `${many(n)} together`;
@@ -59,7 +59,7 @@ function count(n, sure) {
   if (!sure) return;                                   // an old list kept on the phone never sets off a celebration
   const was = seen === null ? l : Math.min(+seen, GOALS.length);
   if (l > was) queue.push(() => celebrate(level(App.count)));
-  if (l !== +seen || seen === null) { seen = l; store.set('puletkhonehsonlepah-goal', l); }
+  if (l !== +seen || seen === null) { seen = l; store.set('puletkhonehsonlepah-goal-' + window.SITE.event, l); }
   wanted = l > was ? wanted || was : queue.length ? wanted : l;
 }
 function celebrate(l) {
@@ -74,88 +74,58 @@ $('goal').onclick = () => { if (App.ready && App.view === 'home') $('goals').sho
 $('goal-wish').onclick = () => { $('goals').close(); App.open('wish', document.querySelector('.go.main')); };
 $('goal-tour').onclick = () => { $('goals').close(); App.tour?.(); };
 $('goal-invite').onclick = async () => {
-  const url = location.origin + location.pathname, text = `${many(App.count)} on the Pu Letkhoneh Sonlepahte Christmas tree so far. Add yours and help us reach the next goal!`;
+  const url = location.origin + location.pathname, text = `${many(App.count)} for Pu Letkhoneh Sonlepahte New Year 2027 so far. Add yours and help us reach the next goal!`;
   try {
-    if (navigator.share) return await navigator.share({ title: 'Pu Letkhoneh Sonlepahte Christmas', text, url });
+    if (navigator.share) return await navigator.share({ title: 'Pu Letkhoneh Sonlepahte New Year 2027', text, url });
     await navigator.clipboard.writeText(url); $('goal-invite').textContent = 'Link copied';
     setTimeout(() => { $('goal-invite').textContent = 'Invite family'; }, 2500);
   } catch (e) { if (e.name !== 'AbortError') $('goal-invite').textContent = 'Copy the link from the address bar'; }
 };
 
 /* ---------- the countdown, by the clock on the phone ---------- */
-const pad = n => String(n).padStart(2, '0');
-let before = null;                                     // whether Christmas had not yet come at the last tick
+const pad = n => String(n).padStart(2, '0'), TURN = new Date(...window.SITE.turns), YEAR = window.SITE.years[1];
+const SEEN = 'puletkhonehsonlepah-turned';
+let before = null, goldOn = false;                     // before: whether the new year had not yet come at the last tick
 function tick() {
-  const now = new Date(), y = now.getFullYear(), m = now.getMonth(), d = now.getDate(), box = $('until');
-  const left = Math.ceil((new Date(y, 11, 25) - now) / 1000), here = m === 11 && d >= 25 || m === 0 && d <= 6;
-  box.hidden = !(m === 11 || here);
-  if (here) box.textContent = m === 11 && d === 25 ? 'It’s Christmas Day!' : 'Merry Christmas, Pu Letkhoneh Sonlepahte';
-  else if (m === 11) {
+  const left = Math.ceil((TURN - Date.now()) / 1000), here = left <= 0, box = $('until');
+  box.hidden = false;
+  if (here) box.textContent = 'Happy New Year, Pu Letkhoneh Sonlepahte';
+  else {
     const days = Math.floor(left / 86400), t = `${pad(Math.floor(left / 3600) % 24)}:${pad(Math.floor(left / 60) % 60)}:${pad(left % 60)}`;
-    box.textContent = `Christmas in ${days ? `${days} ${days === 1 ? 'day' : 'days'} ` : ''}${t}`;
+    box.textContent = `${YEAR} in ${days ? `${days} ${days === 1 ? 'day' : 'days'} ` : ''}${t}`;
   }
-  const xmas = m === 11 && d === 25;
-  if (xmas && (before || store.get('puletkhonehsonlepah-midnight') !== String(y)) && !queue.midnight) { queue.midnight = true; queue.unshift(() => midnight(y)); }
-  before = !here && m === 11;
+  // at midnight, and once for anyone who first opens the site on New Year's Day or the day after
+  if (here && left > -172800 && (before || store.get(SEEN) !== YEAR) && !queue.midnight) { queue.midnight = true; queue.unshift(midnight); }
+  before = !here;
   if (App.scene && App.ready && here && !queue.midnight && !goldOn) { goldOn = true; to(App.scene.U.uGold, 1, 4); }
 }
-let goldOn = false;
-function midnight(y) {
-  store.set('puletkhonehsonlepah-midnight', y); queue.midnight = false; before = false; goldOn = true;
+function midnight() {
+  store.set(SEEN, YEAR); queue.midnight = false; before = false; goldOn = true;
   const s = App.scene;
   App.fanfare(); setTimeout(App.fanfare, 1100);
-  App.cheer('Merry Christmas, Pu Letkhoneh Sonlepahte!', 'It’s Christmas Day', 7000);
+  App.cheer('Happy New Year, Pu Letkhoneh Sonlepahte!', `Welcome, ${YEAR}`, 9000);
   if (!s) return;
+  restUntil = performance.now() + 16000;
   flash(1.4); to(s.U.uGold, 1, 3);
   if (!reduced()) {
-    const [x, y0] = s.starAt; s.firework(x, y0, 3, 3); s.firework(x, y0, 2.1, 0);
+    const [x, y] = s.crossAt; s.firework(x, y + .6, 3, 0); s.firework(x, y + .6, 2.1, 1);
     gsap.fromTo(s.U.uStar, { value: 1.8 }, { value: lit > 0 ? 1 : 0, duration: 7, ease: 'power1.in' });
-    gsap.delayedCall(.9, () => volley(9, .6));
+    gsap.delayedCall(.9, () => volley(24, .55));
   }
 }
 
-/* ---------- snowstorm: the snowflake button waits for one shake of the phone ---------- */
-/* '' is off, 'waiting' is ready for a shake, 'blowing' is the storm itself. The button stays lit until it is off again. */
-let storm = '', jolts = [], prev = null, noShake;
-function setStorm(now) {
-  storm = now; clearTimeout(noShake);
-  const b = $('storm'); b.setAttribute('aria-pressed', !!now);
-  b.setAttribute('aria-label', now === 'waiting' ? 'Cancel the snowstorm' : now ? 'Snowstorm' : 'Start a snowstorm');
-}
-function snowstorm() {
-  const s = App.scene; if (!s) return setStorm('');
-  if (storm) hideCheer();                              // the words asking for a shake
-  setStorm('blowing'); App.coverInSnow();
-  if (reduced()) return setStorm('');
-  s.spin(2.4);
-  [7, 5, 6, 3, 4, 1].forEach((n, i) => App.chime(n, i * .16, .07));
-  gsap.timeline({ onComplete: setStorm, onCompleteParams: [''] }).to(s.U.uStorm, { value: 1, duration: 1.1, ease: 'power2.out' }).to(s.U.uStorm, { value: 0, duration: 3.2, ease: 'power1.in' }, 4.2);
-}
-addEventListener('devicemotion', e => {                // Android sends this straight away, an iPhone only after the question below
-  const a = e.accelerationIncludingGravity; if (!a || a.x == null) return;
-  if (prev && storm === 'waiting') {
-    const t = performance.now(), j = Math.abs(a.x - prev[0]) + Math.abs(a.y - prev[1]) + Math.abs(a.z - prev[2]);
-    if (j > 16) { jolts = jolts.filter(q => t - q < 900); jolts.push(t); if (jolts.length >= 4 && treeInView()) snowstorm(); }
-  }
-  prev = [a.x, a.y, a.z];
-});
-$('storm').onclick = async () => {
-  if (storm === 'blowing') return;
-  if (storm) { setStorm(''); return App.cheer('Snowstorm cancelled', '', 2000); }
-  if (!matchMedia('(pointer:coarse)').matches) return snowstorm();   // a computer can't be shaken
-  jolts = []; prev = null; setStorm('waiting');
-  let answer = 'granted';
-  try { answer = await window.DeviceMotionEvent?.requestPermission?.() ?? answer; } catch (e) { answer = 'denied'; }
-  if (storm !== 'waiting') return;
-  if (answer !== 'granted') { setStorm(''); return App.cheer('Shaking is not allowed yet', 'Close this page fully, open it again and allow motion', 5000); }
-  App.cheer('Now shake your phone', 'One good shake starts the snowstorm', 60000);   // stays until the shake, a second press, or another page
-  noShake = setTimeout(() => { if (storm === 'waiting' && !prev) snowstorm(); }, 2500);   // no motion sensor on this device
+/* ---------- fireworks whenever someone asks for them ---------- */
+let bursting = false;
+function setBurst(on) { bursting = on; $('fireworks').setAttribute('aria-pressed', on); }
+$('fireworks').onclick = () => {
+  if (bursting || !App.scene) return;
+  if (reduced()) return App.cheer('Fireworks are resting', 'Your phone is set to reduce motion', 3500);
+  setBurst(true); flash(.5);
+  [7, 5, 6, 3, 4, 1].forEach((n, i) => App.chime(n, i * .3, .07));
+  volley(7, .5); gsap.delayedCall(5.5, setBurst, [false]);
 };
 
-const stopWaiting = () => { if (storm === 'waiting') { setStorm(''); hideCheer(); } };
-hooks.open.push(stopWaiting); hooks.mode.push(m => { if (m) stopWaiting(); });
-
-/* ---------- the golden bauble ---------- */
+/* ---------- the golden lantern ---------- */
 hooks.secret.push(() => {
   App.fanfare(); flash(1);
   $('gold-text').textContent = window.SITE.goldenMessage;
@@ -169,6 +139,6 @@ setInterval(() => {
   tick(); if (!App.ready) return;
   if (!queue.length && lit !== wanted) light(wanted);
   pump();
-  if (works && ++sec % 6 === 0 && treeInView()) volley(2, .7);
+  if (works && ++sec % 6 === 0 && inView()) volley(2, .7);
 }, 1000);
 }

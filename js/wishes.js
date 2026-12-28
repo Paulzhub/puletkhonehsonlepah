@@ -1,4 +1,4 @@
-/* The wish form, the named bauble that lights up when a wish is sent, and reading the wishes. */
+/* The wish form, the named lantern that lights up when a wish is sent, and reading the wishes. */
 {
 const $ = id => document.getElementById(id), body = document.body, deck = $('deck');
 const { hooks, D, reduced } = App;
@@ -61,7 +61,7 @@ form.addEventListener('submit', async e => {
     if (App.scene) { waiting = saved; if (App.view === 'wish') App.open('home'); else setTimeout(showWaiting, 1700); }
     else { $('sent-for').textContent = w.to ? `For ${w.to}, from ${w.from}.` : `For everyone, from ${w.from}.`; flip(true); }
   } catch (err) {
-    $('send-err').textContent = err.why === 'busy' ? 'Many wishes are arriving at once. Yours is still here, so please try again in a minute.' : navigator.onLine ? 'Your wish was not sent. Your words are still here, so please try again.' : 'You are offline. Your words are kept here, so send them when you are back online.';
+    $('send-err').textContent = err.why === 'event' ? 'New Year wishes are not open yet. Your words are kept on this phone, so try again soon.' : err.why === 'busy' ? 'Many wishes are arriving at once. Yours is still here, so please try again in a minute.' : navigator.onLine ? 'Your wish was not sent. Your words are still here, so please try again.' : 'You are offline. Your words are kept here, so send them when you are back online.';
   }
   sending(false);
 });
@@ -69,7 +69,7 @@ function flip(sent) { form.hidden = sent; $('sent').hidden = !sent; $('wish').sc
 $('see').onclick = () => { filter(''); App.open('wishes'); };
 $('again').onclick = () => { flip(false); F.text.focus(); };
 
-/* ---------- the bauble ---------- */
+/* ---------- the lantern ---------- */
 let homeTimer;
 function showWaiting() { if (waiting && App.view === 'home' && !body.classList.contains('free')) { const w = waiting; waiting = null; reveal(w); } }
 function reveal(w) {
@@ -82,16 +82,16 @@ function reveal(w) {
     .add(() => { App.fanfare(); s.burst(innerWidth / 2, innerHeight / 2); }, D(1.5))
     .to(k.on, { value: 1, duration: D(1.3), ease: 'power1.inOut' }, D(1.4))
     .to(s.U.uFlash, { value: .8, duration: D(.6) }, D(1.5)).to(s.U.uFlash, { value: 0, duration: D(1.6) }, '>');
-  tag(`${w.from}, your wish is on the tree`, () => readOne(w), 14000);
+  tag(`${w.from}, your lantern is in the sky`, () => readOne(w), 14000);
   const back = () => {
     clearTimeout(homeTimer); hooks['zoomed-out'].splice(hooks['zoomed-out'].indexOf(back), 1);
     t.kill(); k.on.value = 1; s.U.uFlash.value = 0;
     gsap.to(k.b, { grow: 1, front: 0, duration: D(1), ease: 'power2.inOut', overwrite: true });
   };
   hooks['zoomed-out'].push(back);
-  t.add(() => { homeTimer = setTimeout(() => { if (s.hold) App.setMode(''); }, 3500); });   // touching the tree cancels this
+  t.add(() => { homeTimer = setTimeout(() => { if (s.hold) App.setMode(''); }, 3500); });   // touching the scene cancels this
 }
-/* The small button that names a wish, under the tree */
+/* The small button that names a wish, under the cross */
 let tagTimer;
 function tag(text, act, ms = 9000) {
   clearTimeout(tagTimer);
@@ -102,17 +102,17 @@ function tag(text, act, ms = 9000) {
 }
 const readOne = w => { filter(''); jumpTo = w.id; App.open('wishes'); };
 function hideTag() { gsap.to($('tag'), { autoAlpha: 0, y: 16, duration: D(.4), overwrite: true }); }
-hooks.bauble.push(name => { const w = all.find(x => same(x.from, name)); if (w) tag(`Read ${name}’s wish`, () => readOne(w)); });
+hooks.lantern.push(name => { const w = all.find(x => same(x.from, name)); if (w) tag(`Read ${name}’s wish`, () => readOne(w)); });
 hooks.open.push(name => { hideTag(); if (name === 'wish') flip(false); });
 hooks.settle.push(name => {
   if (name === 'home') showWaiting();
   else if (name === 'wish') $('wish-title').focus({ preventScroll: true });
   else if (name === 'wishes') { if (App.finding) $('q').focus({ preventScroll: true }); else deck.focus({ preventScroll: true }); App.finding = false; }
 });
-function dress() {                                     // one bauble a sender, newest first
+function dress() {                                     // one lantern a sender, newest first
   const s = App.scene; if (!s || s.hold || body.classList.contains('free')) return;
   const seen = new Set(), names = [];
-  for (const w of all) { const k = w.from.trim().toLocaleLowerCase(); if (k && !seen.has(k)) { seen.add(k); names.push(w.from.trim()); } if (names.length >= s.baubles) break; }
+  for (const w of all) { const k = w.from.trim().toLocaleLowerCase(); if (k && !seen.has(k)) { seen.add(k); names.push(w.from.trim()); } if (names.length >= s.lanterns) break; }
   s.names(names);
 }
 
@@ -211,11 +211,11 @@ async function love(id, b) {
 /* On the home page, tell the sender when their wishes were loved */
 function heartsWaiting() {
   if (App.view !== 'home' || body.classList.contains('free') || body.classList.contains('touring') || waiting) return false;
-  let seen = {}; try { seen = JSON.parse(store.get('puletkhonehsonlepah-hearts')) || {}; } catch (e) {}
+  let seen = {}; try { seen = JSON.parse(store.get('puletkhonehsonlepah-hearts-' + window.SITE.event)) || {}; } catch (e) {}
   const mine = all.filter(w => w.hearts && Store.mine(w)), fresh = mine.filter(w => w.hearts > (seen[w.id] || 0));
   if (!fresh.length) return false;
   const n = fresh.reduce((s, w) => s + w.hearts - (seen[w.id] || 0), 0);
-  store.set('puletkhonehsonlepah-hearts', JSON.stringify(Object.fromEntries(mine.map(w => [w.id, w.hearts]))));
+  store.set('puletkhonehsonlepah-hearts-' + window.SITE.event, JSON.stringify(Object.fromEntries(mine.map(w => [w.id, w.hearts]))));
   tag(`Your ${fresh.length === 1 ? 'wish' : 'wishes'} got ${many(n)}`, () => readOne(fresh[0]), 12000);
   return true;
 }
@@ -260,7 +260,7 @@ function draw(keep) {
   if (none) {
     const [h, p, b] = $('empty').children;
     h.textContent = q ? `No wishes for ${q} yet` : failed ? 'The wishes did not load' : loading ? 'Loading the wishes' : 'No wishes yet';
-    p.textContent = q ? 'Check the spelling, or be the first to write one.' : failed ? 'Check your internet connection, then try again.' : loading ? '' : 'Be the first to put a wish on the tree.';
+    p.textContent = q ? 'Check the spelling, or be the first to write one.' : failed ? 'Check your internet connection, then try again.' : loading ? '' : 'Be the first to send up a lantern.';
     b.textContent = failed && !q ? 'Try again' : 'Leave a wish'; b.hidden = loading && !q;
     b.onclick = () => failed && !q ? load() : App.open('wish');
   }
