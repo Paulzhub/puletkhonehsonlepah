@@ -97,6 +97,9 @@ function tag(text, act, ms = 9000) {
   clearTimeout(tagTimer);
   $('tag').textContent = text;
   $('tag').onclick = act;
+  const r = $('slot').getBoundingClientRect(), low = !body.classList.contains('free') && App.view === 'home';   // at home it sits at the foot of the hilltop, clear of the title
+  $('tag').style.cssText += low ? `;left:${r.left + 16}px;right:${innerWidth - r.right + 16}px;top:auto;bottom:${innerHeight - r.bottom + r.height * .012}px` : ';left:;right:;top:;bottom:';
+  if (low) gsap.to($('hint'), { autoAlpha: 0, duration: D(.3) });
   gsap.to($('tag'), { autoAlpha: 1, y: 0, duration: D(.6), overwrite: true });
   tagTimer = setTimeout(hideTag, ms);
 }
@@ -325,7 +328,7 @@ async function load(quiet) {
   if (loading || busy) return;
   loading = true; failed = false;
   const before = all, asked = performance.now(); if (!quiet && !all.length) draw();
-  let next = null;
+  let next = null; const was = sure;
   try { next = await Store.list(); } catch (e) { failed = true; }
   loading = false; if (next) sure = true;
   if (next && (want.size || asked < heartsAt)) for (const w of next) { const o = find(w.id); if (o && w.hearts !== null) w.hearts = o.hearts ?? w.hearts; }
@@ -334,10 +337,18 @@ async function load(quiet) {
   if (!next || key(next) === key(before)) { if (!all.length && App.view === 'wishes') draw(); if (next) { dress(); showCount(); heartsWaiting() || giftsWaiting(); } return; }
   if (before !== all) return;                          // a wish was sent meanwhile: the next check picks it up
   const known = new Set(all.map(w => w.id)), fresh = next.filter(w => !known.has(w.id)).length;
-  all = next; showCount(); dress(); heartsWaiting() || giftsWaiting();
+  const live = known.size || was ? next.filter(w => !known.has(w.id) && !Store.mine(w)) : [];
+  all = next; showCount(); dress(); heartsWaiting() || giftsWaiting() || arrivals(live);
   if (App.view !== 'wishes') return;
   if (!quiet || !shown.length || !fresh) return draw(true);
   $('fresh').hidden = false; $('fresh').textContent = fresh === 1 ? 'Show 1 new message' : `Show ${fresh} new messages`;
+}
+/* Wishes that came in while this page was open: each one's lantern rises off the lake, one after another */
+function arrivals(list) {
+  if (!list.length || App.view !== 'home' || document.hidden || body.classList.contains('free') || body.classList.contains('finale') || body.classList.contains('touring')) return;
+  const come = list.slice(0, 5).reverse();
+  come.forEach((w, i) => gsap.delayedCall(i * 1.6, () => { if (App.view === 'home' && !App.scene?.hold && App.scene?.arrive(w.from.trim())) App.chime?.(3 + i); }));
+  const w = list[0]; tag(list.length === 1 ? `A new message from ${w.from}` : `${list.length} new messages`, () => list.length === 1 ? readOne(w) : (filter(''), App.open('wishes')), 12000);
 }
 $('fresh').onclick = () => { $('fresh').hidden = true; draw(); };
 showCount();

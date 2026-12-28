@@ -1,8 +1,8 @@
 /* The numbers on the loading screen: gold dust gathers into the old year, its last figure turns to the new one,
    and then it rises away. Behind it the same dust forms the paper lanterns, which float up to the cross.
-   Used once by scene.js while the site opens, then taken away. */
+   Used by scene.js while the site opens, then taken away. At midnight the new year is written in the sky the same way. */
 window.makeYears = function (T, scene, U, visW, visH, small, lanterns, papers) {
-  const N = { uClock: { value: 0 }, uTurn: { value: 0 }, uGone: { value: 0 }, uGlow: { value: 0 } };   // moved by the timeline in app.js
+  const N = { uClock: { value: 0 }, uTurn: { value: 0 }, uGone: { value: 0 }, uGlow: { value: 0 }, uLift: { value: 0 } };   // moved by the timeline in app.js
   const [from, to] = window.SITE.years, same = from.slice(0, -1), W = 1000, H = 400;
   const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }); c.width = W; c.height = H;
   g.font = '400 330px Marcellus, Georgia, serif'; g.textBaseline = 'middle';
@@ -33,8 +33,8 @@ window.makeYears = function (T, scene, U, visW, visH, small, lanterns, papers) {
   geo.setAttribute('position', new T.BufferAttribute(a, 3)); geo.setAttribute('aTo', new T.BufferAttribute(b, 3)); geo.setAttribute('aSeed', new T.BufferAttribute(seed, 3));
   const dust = new T.Points(geo, new T.ShaderMaterial({
     transparent: true, depthWrite: false, depthTest: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
-    uniforms: { uTime: U.uTime, uPx: U.uPx, uPaper: U.uPaper, uPlace: { value: places }, uOwn: { value: own }, ...N },
-    vertexShader: `uniform float uTime,uPx,uClock,uTurn,uGone,uGlow,uPaper; uniform vec4 uPlace[${lanterns.length}]; uniform float uOwn[${lanterns.length}]; attribute vec3 aTo,aSeed,aSpot,aTint; varying vec4 vC;
+    uniforms: { uTime: U.uTime, uPx: U.uPx, uPaper: U.uPaper, uNight: U.uNight, uPlace: { value: places }, uOwn: { value: own }, ...N },
+    vertexShader: `uniform float uTime,uPx,uClock,uTurn,uGone,uGlow,uLift,uPaper,uNight; uniform vec4 uPlace[${lanterns.length}]; uniform float uOwn[${lanterns.length}]; attribute vec3 aTo,aSeed,aSpot,aTint; varying vec4 vC; varying float vDay;
       void main(){
         float s=aSeed.x,z=aSeed.y,last=aSeed.z, side=(position.x/${(all * k).toFixed(3)}+.5);
         float e=clamp((uClock-side*.7-s*.5)/1.3,0.,1.); e=1.-pow(1.-e,3.);             // drifts in from all around, left to right
@@ -44,7 +44,7 @@ window.makeYears = function (T, scene, U, visW, visH, small, lanterns, papers) {
         ang=z*6.2832+t*2.; p+=vec2(cos(ang)*.8,sin(ang)+.25)*loose*(.18+.75*s*s);       // the last figure comes apart and settles again
         p+=vec2(sin(uTime*1.3+z*50.),cos(uTime*1.1+s*70.))*.006;
         float o=clamp((uGone-side*.35-s*.7)/1.5,0.,1.); p+=vec2(sin(z*30.+o*3.)*.55*o,o*o*(2.2+2.6*z)+o*.3);   // and the year rises away
-        vec3 q=vec3(p,0.); float gone=smoothstep(.35,1.,o), lamp=step(-.5,aSpot.x);
+        p.y+=uLift; vec3 q=vec3(p,0.); float gone=smoothstep(.35,1.,o), lamp=step(-.5,aSpot.x);
         if(lamp>.5){                                                                   // a grain of a lantern: it settles as the year does, then the paper takes over
           int n=int(aSpot.x+.5); vec4 l=uPlace[n]; float mine=uOwn[n];
           e=clamp((uClock-(l.x/${visW.toFixed(3)}+.5)*.7-s*.5)/1.3,0.,1.); e=1.-pow(1.-e,3.); ang=z*6.2832+(1.-e)*2.4;
@@ -54,10 +54,10 @@ window.makeYears = function (T, scene, U, visW, visH, small, lanterns, papers) {
         }
         gl_Position=projectionMatrix*viewMatrix*vec4(q,1.);
         float tw=.72+.28*sin(uTime*(2.+z*4.)+s*60.), hot=smoothstep(.80,1.,z)*.8+loose*.5+uGlow*last*.45;
-        vec3 gold=mix(mix(vec3(.80,.56,.22),vec3(.98,.80,.46),s),vec3(1.,.96,.86),min(1.,hot));
+        vec3 gold=mix(mix(vec3(.80,.56,.22),vec3(.98,.80,.46),s),vec3(1.,.96,.86),min(1.,hot)); vDay=uLift>0.?1.-uNight:0.; gold=mix(gold,mix(vec3(.52,.30,.03),vec3(.78,.52,.12),s*.7+.3*min(1.,hot)),vDay);   // deeper gold against a morning sky
         vC=vec4(mix(gold,aTint,smoothstep(.55,1.,lamp)),smoothstep(0.,.3,e)*tw*(1.-gone));
         gl_PointSize=max(uPx*(.026+.030*z*z*z+.03*loose+.03*o)/${(14).toFixed(1)},2.); }`,
-    fragmentShader: 'varying vec4 vC; void main(){ float r=length(gl_PointCoord-.5)*2.; float a=smoothstep(1.,.35,r)*vC.a; gl_FragColor=vec4(vC.rgb*a,a*.55); }',
+    fragmentShader: 'varying vec4 vC; varying float vDay; void main(){ float r=length(gl_PointCoord-.5)*2.; float a=smoothstep(1.,.35,r)*vC.a; gl_FragColor=vec4(vC.rgb*a,a*mix(.55,1.,vDay)); }',
   }));
   dust.frustumCulled = false; dust.renderOrder = 8; scene.add(dust);
   dust.onBeforeRender = () => lanterns.forEach((l, i) => places[i].set(l.m.position.x, l.m.position.y, l.m.position.z, l.m.scale.x));

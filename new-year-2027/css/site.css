@@ -103,7 +103,7 @@ body:not(.at-home) #tools,.free #tools,.loading #tools{opacity:0;visibility:hidd
 .intro p{margin:12px 0 0;font-size:clamp(17px,1.500vw,21px);color:var(--soft)}
 .intro #greet{position:absolute;inset:0 auto auto 0;margin:0;white-space:nowrap;pointer-events:none;font:400 clamp(24px,3.300vw,50px)/1.300 var(--title);color:var(--mark);opacity:0}
 .intro,.menu{transition:opacity .5s var(--ease),visibility .5s}
-.free .intro,.free .menu{opacity:0;visibility:hidden}
+.free .intro,.free .menu,.finale .intro,.finale .menu,.finale #tools,.finale #tag,.finale #hint{opacity:0!important;visibility:hidden!important}
 .menu{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:440px}.menu>*{grid-column:1/-1}.menu>.half{grid-column:auto;gap:12px;padding-inline:16px}.half .ico{width:27px;height:27px}
 .go{position:relative;display:flex;align-items:center;gap:20px;min-height:78px;padding:12px 22px;border-radius:14px;text-align:left;background:var(--glass);box-shadow:inset 0 0 0 1px var(--line),0 8px 28px var(--shadow);overflow:hidden;isolation:isolate}
 .go::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,color-mix(in srgb,var(--gold) 26%,#0000),#0000 75%);opacity:0;transform:translateX(-30%);transition:opacity .6s var(--ease),transform .6s var(--ease)}
