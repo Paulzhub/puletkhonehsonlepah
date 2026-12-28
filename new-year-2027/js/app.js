@@ -15,7 +15,7 @@ function paintTheme(smooth) {
   const n = isNight();
   root.classList.toggle('night', n);
   $('theme').setAttribute('aria-label', n ? 'Switch to light theme' : 'Switch to dark theme');
-  document.querySelector('meta[name=theme-color]').content = n ? '#060b16' : '#e6dfd3';
+  document.querySelector('meta[name=theme-color]').content = n ? '#030e08' : '#e6dfd3';
   if (scene) gsap.to(scene.U.uNight, { value: n ? 1 : 0, duration: smooth ? D(.8) : 0 });
 }
 $('theme').onclick = async () => {
@@ -36,7 +36,7 @@ $('theme').onclick = async () => {
     else if (document.startViewTransition) await document.startViewTransition(apply).finished;
     else {
       const w = document.createElement('div');
-      w.id = 'wipe'; w.style.background = next === 'dark' ? '#0b1426' : '#f2ede4';
+      w.id = 'wipe'; w.style.background = next === 'dark' ? '#062014' : '#f2ede4';
       body.append(w);
       await w.animate({ opacity: [0, 1] }, { duration: 450, easing: 'ease-in-out' }).finished;
       apply();

@@ -549,12 +549,12 @@ window.makeScene = function (canvas, reduced) {
     /* Draw the cross and the hill by themselves at w by h pixels, inside `slot`, and hand the canvas to `use`. The screen never shows it. */
     portrait(w, h, slot, use) {
       const want = { uTree: 1, uShow: 1, uLit: 1, uFrame: 0, uNight: 1, uScroll: 0, uVel: 0, uSpin: .4, uFlash: 0, uStar: Math.max(.45, U.uStar.value) };
-      const kept = {}, z = { ...zoom }, spun = spinV, to = scrollTo, light = api.light, burst = U.uBurst.value.z, on = U.uPtr.value.z, seen = eye.clone(), boomed = U.uBoom.value, float = calm; posing = true;
+      const kept = {}, z = { ...zoom }, spun = spinV, to = scrollTo, light = api.light, burst = U.uBurst.value.z, on = U.uPtr.value.z, seen = eye.clone(), boomed = U.uBoom.value, float = calm, fell = U.uMeteor.value.w; posing = true; U.uMeteor.value.w = 9;
       for (const k in want) { kept[k] = U[k].value; U[k].value = want[k]; }
       Object.assign(zoom, { z: 1, x: 0, y: 0 }); spinV = scrollTo = 0; plain = api.light = true; U.uBurst.value.z = 9; U.uPtr.value.z = 0;
       try { fit(w, h, slot, 1); render(0); use(canvas); }
       finally {
-        posing = false; eye.copy(seen); U.uBoom.value = boomed; calm = float;
+        posing = false; eye.copy(seen); U.uMeteor.value.w = fell; U.uBoom.value = boomed; calm = float;
         for (const k in want) U[k].value = kept[k];
         Object.assign(zoom, z); spinV = spun; scrollTo = to; plain = false; api.light = light; U.uBurst.value.z = burst; U.uPtr.value.z = on;
         resize(slotNow); render(0);
