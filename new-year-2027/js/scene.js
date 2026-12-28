@@ -107,6 +107,7 @@ window.makeScene = function (canvas, reduced) {
           float calmer=mix(.40,1.,smoothstep(-.1,.7,max(kc.x,kc.y)))*high*uNight;                                                     // softer behind the title
           vec3 milk=(vec3(.98,.86,.72)*core*(.10+1.15*grain*grain)*.62+vec3(.56,.66,.84)*wide*(.08+grain*grain)*.26)*(1.-lane*.88)*calmer; o+=vec4(milk,milk.g*.12);
           for(int i=0;i<2;i++){
+            if(i==1&&(uRich<.5||wide<.06)) break;
             float S=i==0?11.:20.; vec2 g2=far*S+float(i)*31.,c2=floor(g2),f2=fract(g2)-.5; float h2=hash(c2+7.),big=hash(c2+3.),r2=length(f2-(vec2(hash(c2+1.),hash(c2+2.))-.5)*.7)/(wpx*S);
             float many=(.05+.62*wide*(.35+.9*grain))*(1.-lane*.80), fine=step(1.-many,h2)*smoothstep(.75+1.1*big*big,.15,r2)*(.22+.78*big*big*big)*(.8+.2*sin(uTime*(1.+big*2.)+h2*80.))*calmer;
             o+=vec4(mix(vec3(.80,.88,1.),vec3(1.,.90,.76),hash(c2+17.))*fine*mix(.75,1.,tall),fine*.5);
@@ -145,12 +146,12 @@ window.makeScene = function (canvas, reduced) {
       if(under<px*2.){
       // three ridges, each nearer and darker, with mist lying between them
       for(int i=0;i<3;i++){
-        float k=float(i); vec2 q0=q-eye*(.80-.22*k), q=q0; float tall=.075+.060*k, wood=smoothstep(.30,.62,n1(q.x*(.8+.35*k)+k*7.+2.)), top=-1.45-.275*k+ridge(q.x+k*17.3+4.,.30+.10*k)*(1.25-.20*k)-.20*smoothstep(3.,0.,abs(q.x))*k+(wood*.8+.2)*tall*max(pine(q.x*(21.-6.*k)),.85*pine(q.x*(28.7-8.*k)+.5)), a=smoothstep(-px,px,top-q.y), deep=top-q.y;
+        float k=float(i); if(q.y>.02-.33*k) continue; vec2 q0=q-eye*(.80-.22*k), q=q0; float tall=.075+.060*k, wood=smoothstep(.30,.62,n1(q.x*(.8+.35*k)+k*7.+2.)), top=-1.45-.275*k+ridge(q.x+k*17.3+4.,.30+.10*k)*(1.25-.20*k)-.20*smoothstep(3.,0.,abs(q.x))*k+(wood*.8+.2)*tall*max(pine(q.x*(21.-6.*k)),.85*pine(q.x*(28.7-8.*k)+.5)), a=smoothstep(-px,px,top-q.y), deep=top-q.y;
         vec3 night=mix(vec3(.070,.165,.125),vec3(.018,.058,.040),k*.5), day=mix(vec3(.74,.79,.76),vec3(.38,.49,.43),k*.5);
         vec3 s=mix(day,night,uNight); float haze=smoothstep(0.,.95,deep)*(.62-.12*k)*(.8+.4*noise(vec2(q.x*.7+uTime*.012,q.y*2.+k)));
         s=mix(s,mix(vec3(.93,.90,.87),vec3(.110,.205,.165),uNight),haze);
-        vec2 sl=vec2(q.x*.17-q.y*.16*(k-.8)+k*.3,q.y*.34+k*.2); float lean=tap(sl+vec2(clamp(-q.x,-1.,1.)*.014,.017)).r-tap(sl-vec2(0.,.006)).r;   // slopes that face the light, and folds that do not
-        s*=1.+clamp(lean*mix(1.7,4.4,uNight)*(1.+.3*k),-.36,mix(.16,.42,uNight)); s*=1.-.30*(wood*.7+.3)*smoothstep(tall*2.4,0.,deep)*(.4+.6*k*.5)-.22*(tap(q*vec2(.62,1.7)*(1.4-.3*k)).g-.5)*(.4+.3*k);
+        if(a>0.){ vec2 sl=vec2(q.x*.17-q.y*.16*(k-.8)+k*.3,q.y*.34+k*.2); float lean=tap(sl+vec2(clamp(-q.x,-1.,1.)*.014,.017)).r-tap(sl-vec2(0.,.006)).r;   // slopes that face the light, and folds that do not
+        s*=1.+clamp(lean*mix(1.7,4.4,uNight)*(1.+.3*k),-.36,mix(.16,.42,uNight)); s*=1.-.30*(wood*.7+.3)*smoothstep(tall*2.4,0.,deep)*(.4+.6*k*.5)-.22*(tap(q*vec2(.62,1.7)*(1.4-.3*k)).g-.5)*(.4+.3*k); }
         s+=vec3(.55,.34,.14)*exp(-max(deep,0.)*7.)*low*.34*mix(.4,1.,uNight);              // the ridge catches the light behind it
         s+=fire*(.10+.34*exp(-max(deep,0.)*3.5))*mix(.35,1.,uNight);
         if(uRich>.5){ float drift=tap(vec2(q.x*.055+uTime*(.0035+.0016*k)+k*.37,q.y*.16+k*.21)).r; float mist=smoothstep(.36,.80,drift)*exp(-(deep-.34)*(deep-.34)*11.)*mix(.66,.30,uNight); s=mix(s,mix(vec3(1.,.965,.92),vec3(.15,.25,.20),uNight)+fire*.15,mist); }
@@ -167,10 +168,10 @@ window.makeScene = function (canvas, reduced) {
       }
       if(under>-px){                                                                // the lake: the picture above the shore, seen again in moving water
         float z=1./(under+.09), zz=pow(uZoom,.55), sx=q.x-eye.x*.35;
-        float w1=noise(vec2(sx*(1.3+z*.22),z*2.3+uTime*.42))+noise(vec2(sx*(3.1+z*.5)+uTime*.16,z*5.1-uTime*.58))-1., w2=noise(vec2(sx*(2.1+z*.3)-7.,z*3.7+uTime*.5))-.5, ring=0.;
+        float w1=noise(vec2(sx*(.9+z*.16),under*6.5+z*2.3+uTime*.42))+noise(vec2(sx*(2.1+z*.4)+uTime*.16,under*13.+z*5.1-uTime*.58))-1., w2=noise(vec2(sx*(1.5+z*.25)-7.,under*9.+z*3.7+uTime*.5))-.5, ring=0.;
         for(int i=0;i<3;i++) if(uRing[i].z<5.){ float l=length(vec2(q.x-uRing[i].x,(q.y-uRing[i].y)*3.6)); l=(l-uRing[i].z*.42)*7.; ring+=exp(-l*l)*exp(-uRing[i].z*.8); }
         vec3 seen=vec3(0.);
-        for(int i=0;i<3;i++){ float up=under*(2.3+.35*float(i))+w1*(.03+.26*under)+ring*.25+.02; vec2 uv=v*.5+.5+.5*vec2(w2*(.02+.10*under),up+under)*uScale/(zz*uHalf); vec4 r=uv.y<.998?texture2D(uPrev,uv)*uPrevOn:vec4(0.); seen+=(r.rgb+mix(vec3(.86,.90,.86),vec3(.034,.135,.096),uNight)*(1.-r.a))*(.42-.12*float(i)); }
+        for(int i=0;i<3;i++){ if(i>0&&uRich<.5){ seen*=.90/.42; break; } float up=under*(2.3+.35*float(i))+w1*(.03+.26*under/(1.+under*1.4))+ring*.25+.02; vec2 uv=v*.5+.5+.5*vec2(w2*(.02+.10*under/(1.+under)),up+under)*uScale/(zz*uHalf); vec4 r=texture2D(uPrev,min(uv,.995))*uPrevOn*smoothstep(1.,.70,uv.y); seen+=(r.rgb+mix(vec3(.86,.90,.86),vec3(.034,.135,.096),uNight)*(1.-r.a))*(.42-.12*float(i)); }
         vec3 deepc=mix(vec3(.40,.53,.49),vec3(.012,.052,.040),uNight); vec3 lake=mix(deepc,seen/.90,mix(.80,.88,uNight)-.10*smoothstep(0.,1.6,under));
         lake*=1.+.16*w1; lake+=vec3(1.,.80,.48)*(ring*.50*mix(.5,1.,uNight)+low*exp(-under*16.)*.10);
         lake=mix(lake,mix(vec3(1.,.97,.92),deepc*3.2,uNight),exp(-under*13.)*.30);     // a thin mist along the far shore
