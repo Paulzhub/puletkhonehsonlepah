@@ -95,14 +95,14 @@ window.makeScene = function (canvas, reduced) {
       o+=vec4(mix(vec3(.78,.86,1.),vec3(1.,.92,.78),hb)*st,st*.6);
       vec2 kc=max(uKeep.xy-w,w-uKeep.zw); st*=mix(.35,1.,smoothstep(0.,.3,max(kc.x,kc.y))); o*=mix(.35,1.,smoothstep(0.,.3,max(kc.x,kc.y)));   // quieter behind the title
       float high=smoothstep(-1.2,2.2,q.y);
-      if(uRich>.5&&q.y>-2.1){
-        vec2 m=far-vec2(0.,1.6); float along=m.x*.50+m.y*.866, off2=m.x*.866-m.y*.50;                    // the Milky Way, leaning across the sky
-        vec2 tw=tap(vec2(along*.075,off2*.13)+.21).rg; float bend=off2+(tw.g-.5)*1.5, band=exp(-bend*bend*.42);
+      if(q.y>-2.1){
+        float tall=smoothstep(1.15,.8,uHalf.x/uHalf.y); vec2 m=far-vec2(-.55*tall,1.6); float along=m.x*.50+m.y*.866, off2=m.x*.866-m.y*.50;                    // the Milky Way, leaning across the sky
+        vec2 tw=tap(vec2(along*.075,off2*.13)+.21).rg; float bend=off2+(tw.g-.5)*1.5, band=exp(-bend*bend*mix(.42,.80,tall));
         if(uNight>.01){
-          float lane=smoothstep(.42,.72,tap(vec2(along*.11+.4,off2*.21)).g)*exp(-bend*bend*1.7), milk=band*(.25+.95*tw.r)*(1.-lane*.72)*high*uNight;
-          o+=vec4(mix(vec3(.26,.34,.60),vec3(.62,.50,.46),exp(-bend*bend*1.4)*tw.r)*milk*.40,milk*.05);
+          float lane=smoothstep(.42,.72,tap(vec2(along*.11+.4,off2*.21)).g)*exp(-bend*bend*1.7), milk=band*(.12+1.25*tw.r*tw.r)*(1.-lane*.85)*high*uNight*mix(.42,1.,smoothstep(-.1,.7,max(kc.x,kc.y)));   // softer behind the title
+          o+=vec4(mix(vec3(.30,.40,.70),vec3(.86,.70,.60),exp(-bend*bend*1.4)*tw.r)*milk*mix(.52,.80,tall),milk*.05);
           vec2 g2=far*9.5,c2=floor(g2),f2=fract(g2)-.5; float h2=hash(c2+7.),r2=length(f2-(vec2(hash(c2+1.),hash(c2+2.))-.5)*.6)/(wpx*9.5);
-          float fine=smoothstep(.80,1.,h2)*smoothstep(1.7,.3,r2)*(.10+band*.75*(1.-lane))*high*uNight; o+=vec4(vec3(.84,.88,1.)*fine,fine*.5);
+          float fine=smoothstep(mix(.80,.62,band),1.,h2)*smoothstep(1.7,.3,r2)*(.10+band*mix(.80,1.15,tall)*(1.-lane))*high*uNight; o+=vec4(vec3(.88,.91,1.)*fine,fine*.5);
         }
         if(uNight<.99){                                                             // by day, a cooler sky above and five great rays from the sunrise
           float day=1.-uNight, top=smoothstep(-.8,6.,q.y)*.46*day; o=vec4(vec3(.66,.58,.78)*top,top)+o*(1.-top);
@@ -111,10 +111,12 @@ window.makeScene = function (canvas, reduced) {
           float thin=.5+.5*sin(an*31.+uTime*.03)*sin(an*17.-uTime*.04); ray=(ray*.62+thin*.16*(.3+uStar))*exp(-l*.17)*smoothstep(.2,1.6,l)*day*(.72+.4*tw.r);
           ray=min(ray,.85); o=vec4(vec3(1.,.93,.74)*ray,ray*.86)+o*(1.-ray*.86);
         }
+        if(uRich>.5){
         vec2 cl=vec2(q.x-eye.x*.9,q.y)*vec2(.045,.17); float cd=tap(cl+vec2(uTime*.0021,0.)).r*.62+tap(cl*2.3+vec2(uTime*.0034,.37)).g*.38;   // thin moving cloud
         float veil=smoothstep(.50,.86,cd)*smoothstep(-1.6,.4,q.y)*smoothstep(9.,3.,q.y)*mix(.60,.42,uNight);
         vec3 cc=mix(vec3(1.,.97,.93),vec3(.105,.130,.215),uNight)+vec3(.50,.32,.17)*exp(-dot(p-vec2(0.,${CROSS.beam.toFixed(2)}),p-vec2(0.,${CROSS.beam.toFixed(2)}))*.10)*uNight*(.35+.65*uStar)*.42+fire*mix(.08,.30,uNight);
         o=vec4(cc*veil,veil)+o*(1.-veil);
+        }
       }
       if(uMeteor.w<1.&&uNight>.5){                                                  // now and then, a shooting star
         vec2 dir=vec2(cos(uMeteor.z),sin(uMeteor.z)), h0=uMeteor.xy+dir*uMeteor.w*4.6, b=w-h0; float back=-dot(b,dir), side=abs(dot(b,vec2(-dir.y,dir.x)));
@@ -547,12 +549,12 @@ window.makeScene = function (canvas, reduced) {
     /* Draw the cross and the hill by themselves at w by h pixels, inside `slot`, and hand the canvas to `use`. The screen never shows it. */
     portrait(w, h, slot, use) {
       const want = { uTree: 1, uShow: 1, uLit: 1, uFrame: 0, uNight: 1, uScroll: 0, uVel: 0, uSpin: .4, uFlash: 0, uStar: Math.max(.45, U.uStar.value) };
-      const kept = {}, z = { ...zoom }, spun = spinV, to = scrollTo, light = api.light, burst = U.uBurst.value.z, on = U.uPtr.value.z, seen = eye.clone(), boomed = U.uBoom.value, float = calm; posing = true;
+      const kept = {}, z = { ...zoom }, spun = spinV, to = scrollTo, light = api.light, burst = U.uBurst.value.z, on = U.uPtr.value.z, seen = eye.clone(), boomed = U.uBoom.value, float = calm, fell = U.uMeteor.value.w; posing = true; U.uMeteor.value.w = 9;
       for (const k in want) { kept[k] = U[k].value; U[k].value = want[k]; }
       Object.assign(zoom, { z: 1, x: 0, y: 0 }); spinV = scrollTo = 0; plain = api.light = true; U.uBurst.value.z = 9; U.uPtr.value.z = 0;
       try { fit(w, h, slot, 1); render(0); use(canvas); }
       finally {
-        posing = false; eye.copy(seen); U.uBoom.value = boomed; calm = float;
+        posing = false; eye.copy(seen); U.uMeteor.value.w = fell; U.uBoom.value = boomed; calm = float;
         for (const k in want) U[k].value = kept[k];
         Object.assign(zoom, z); spinV = spun; scrollTo = to; plain = false; api.light = light; U.uBurst.value.z = burst; U.uPtr.value.z = on;
         resize(slotNow); render(0);
@@ -650,7 +652,7 @@ window.makeScene = function (canvas, reduced) {
       slow = slow * .95 + dt * .05;
       if (slow > .028) {
         if (share > .4) { share -= .2; geo.setDrawRange(0, Math.round(N * share)); }
-        else if (U.uRich.value) U.uRich.value = 0;      // then the cloud, the mist and the Milky Way
+        else if (U.uRich.value) U.uRich.value = 0;      // then the cloud and the mist; the Milky Way always stays
         else { ratio = 2; renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); U.uPx.value = H * ratio * 1.2; }
         slow = 0; frames = 0;
       }
