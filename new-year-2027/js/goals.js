@@ -58,9 +58,9 @@ function count(n, sure) {
   });
   if (!sure) return;                                   // an old list kept on the phone never sets off a celebration
   const was = seen === null ? l : Math.min(+seen, GOALS.length);
-  if (l > was) queue.push(() => celebrate(level(App.count)));
+  if (l > was && !App.over) queue.push(() => celebrate(level(App.count)));
   if (l !== +seen || seen === null) { seen = l; store.set('puletkhonehsonlepah-goal-' + window.SITE.event, l); }
-  wanted = l > was ? wanted || was : queue.length ? wanted : l;
+  wanted = l > was && !App.over ? wanted || was : queue.length ? wanted : l;
 }
 function celebrate(l) {
   wanted = l; if (!l) return;
@@ -74,7 +74,7 @@ $('goal').onclick = () => { if (App.ready && App.view === 'home') $('goals').sho
 $('goal-wish').onclick = () => { $('goals').close(); App.open('wish', document.querySelector('.go.main')); };
 $('goal-tour').onclick = () => { $('goals').close(); App.tour?.(); };
 $('goal-invite').onclick = async () => {
-  const url = location.origin + location.pathname, text = `${many(App.count)} for Pu Letkhoneh Sonlepahte New Year 2027 so far. Add yours and help us reach the next goal!`;
+  const url = new URL('../', location.href).href, text = `${many(App.count)} for Pu Letkhoneh Sonlepahte New Year 2027 so far. Add yours and help us reach the next goal!`;
   try {
     if (navigator.share) return await navigator.share({ title: 'Pu Letkhoneh Sonlepahte New Year 2027', text, url });
     await navigator.clipboard.writeText(url); $('goal-invite').textContent = 'Link copied';
@@ -88,14 +88,14 @@ const SEEN = 'puletkhonehsonlepah-turned';
 let before = null, goldOn = false;                     // before: whether the new year had not yet come at the last tick
 function tick() {
   const left = Math.ceil((TURN - Date.now()) / 1000), here = left <= 0, box = $('until');
-  box.hidden = false;
+  box.hidden = App.over;
   if (here) box.textContent = 'Happy New Year, Pu Letkhoneh Sonlepahte';
   else {
     const days = Math.floor(left / 86400), t = `${pad(Math.floor(left / 3600) % 24)}:${pad(Math.floor(left / 60) % 60)}:${pad(left % 60)}`;
     box.textContent = `${YEAR} in ${days ? `${days} ${days === 1 ? 'day' : 'days'} ` : ''}${t}`;
   }
   // at midnight, and once for anyone who first opens the site on New Year's Day or the day after
-  if (here && left > -172800 && (before || store.get(SEEN) !== YEAR) && !queue.midnight) { queue.midnight = true; queue.unshift(midnight); }
+  if (here && !App.over && left > -172800 && (before || store.get(SEEN) !== YEAR) && !queue.midnight) { queue.midnight = true; queue.unshift(midnight); }
   before = !here;
   if (App.scene && App.ready && here && !queue.midnight && !goldOn) { goldOn = true; to(App.scene.U.uGold, 1, 4); }
 }
@@ -134,6 +134,7 @@ hooks.secret.push(() => {
 
 /* ---------- once a second ---------- */
 let sec = 0;
+if (App.over) $('sub').textContent = 'A memory from January 2027';
 tick();
 setInterval(() => {
   tick(); if (!App.ready) return;

@@ -18,7 +18,7 @@ function load(l, id) {
   const w = id && wishOf(id); l.id = w ? id : null; l.el.hidden = !w; if (!w) return;
   const who = w.to || 'Everyone', name = l.el.lastChild;
   name.lastChild.textContent = who; name.style.setProperty('--n', Math.max(13, Math.min(22, l.s * .63 / widest(who))) + 'px');
-  l.el.setAttribute('aria-label', `Wish for ${who}, from ${w.from}`);
+  l.el.setAttribute('aria-label', `Message for ${who}, from ${w.from}`);
 }
 function build() {
   if (!painted) { painted = true; [[1, [44, 20]], [2, [30, 26]], [3, [66, 22]]].forEach(([s, hue]) => sky.style.setProperty('--paper' + s, `url(${window.lanternPaper(s, hue).toDataURL()})`)); }
@@ -51,7 +51,7 @@ function build() {
 }
 function tell() {
   const n = App.wishes.all().length;
-  $('lan-tell').textContent = n ? 'Tap a lantern to read its wish' : 'The sky is waiting for the first wish';
+  $('lan-tell').textContent = n ? 'Tap a lantern to read its message' : 'The sky is waiting for the first message';
 }
 function draw(t) {
   const H = innerHeight, still = reduced();
