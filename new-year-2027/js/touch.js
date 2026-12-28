@@ -59,6 +59,8 @@ function setMode(m) {
   gsap.to($('theme'), { x: m ? 0 : 58, duration: D(.5), overwrite: 'auto' });
   $('close').setAttribute('aria-label', m === 'write' ? 'Stop writing' : m ? 'Zoom out' : 'Close');
   if (!s) return;
+  s.orbiting = m === 'zoom';
+  if (m === 'zoom') orbitHint();
   if (was === 'zoom') { s.hold = false; run('zoomed-out'); }
   if (was === 'zoom') gsap.to(s.zoom, { z: 1, x: 0, y: 0, duration: D(.9), ease: 'power2.inOut', overwrite: true });
   if (m === 'write') gsap.to(s.U.uTree, { value: 0, duration: D(1.1), overwrite: true });
@@ -91,7 +93,7 @@ home.addEventListener('pointerdown', e => {
   if (e.target.closest('button') || !App.scene || body.classList.contains('finale')) return;
   if (mode === 'write') { if (down.size) return; down.set(e.pointerId, [e.clientX, e.clientY]); App.scene.inkUp(); run('ink', 'down'); pen(e); return; }
   App.scene.hold = false;
-  down.set(e.pointerId, [e.clientX, e.clientY]);
+  down.set(e.pointerId, [e.clientX, e.clientY]); App.scene.gripped = true;
   start = { x: e.clientX, y: e.clientY, t: e.timeStamp, far: 0 };
   if (down.size === 2) {
     const [a, b] = [...down.values()];
@@ -104,18 +106,18 @@ addEventListener('pointermove', e => {
   const p = down.get(e.pointerId), s = App.scene;
   if (!p || !s) return;
   if (mode === 'write') { p[0] = e.clientX; p[1] = e.clientY; return pen(e); }
-  const dy = e.clientY - p[1];
+  const dx = e.clientX - p[0], dy = e.clientY - p[1];
   p[0] = e.clientX; p[1] = e.clientY;
   if (start) start.far = Math.max(start.far, Math.hypot(e.clientX - start.x, e.clientY - start.y));
   if (pinch && down.size === 2) {
     const [a, b] = [...down.values()], z = pinch.from.z * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d;
     s.pinch(pinch.from, pinch.x, pinch.y, z, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
     if (s.zoom.z > 1.12) setMode('zoom');
-  } else if (mode === 'zoom') s.pinch({ ...s.zoom }, e.clientX, e.clientY - dy, s.zoom.z, e.clientX, e.clientY);   // up and down moves, sideways spins
+  } else if (mode === 'zoom') { s.pinch({ ...s.zoom }, e.clientX, e.clientY - dy, s.zoom.z, e.clientX, e.clientY); s.orbit(dx / Math.min(innerWidth, 700)); if (Math.abs(dx) > 2) turned = true; }   // up and down moves, sideways turns everything round the cross
 });
 function up(e) {
   if (!down.delete(e.pointerId) || !App.scene) return;
-  const s = App.scene;
+  const s = App.scene; s.gripped = down.size > 0;
   if (mode === 'write') { s.inkUp(); return run('ink', 'up'); }
   if (pinch) {
     if (down.size < 2) { pinch = null; body.classList.remove('hands'); if (s.zoom.z < 1.15) { if (mode === 'zoom') setMode(''); else gsap.to(s.zoom, { z: 1, x: 0, y: 0, duration: D(.5) }); } }
@@ -124,7 +126,7 @@ function up(e) {
   if (e.type === 'pointercancel' || !start) return;
   const ms = Math.max(1, e.timeStamp - start.t);
   if (start.far < 12 && ms < 350) tap(e.clientX, e.clientY);
-  else if (start.far > 70 && start.far / ms > .9) shake();
+  else if (start.far > 70 && start.far / ms > .9 && mode !== 'zoom') shake();
   start = null;
 }
 addEventListener('pointerup', up); addEventListener('pointercancel', up);
@@ -143,6 +145,14 @@ function zoomTo(x, y) {
   gsap.to(k, { z: 2.4, duration: D(.9), ease: 'power2.inOut', onUpdate: () => { if (mode === 'zoom') s.pinch(from, x, y, k.z, x, y); } });
 }
 
+/* Closer in, one line says that the view turns, until someone has turned it. The arrow keys turn it too. */
+let turned = false;
+function orbitHint() {
+  if (turned) return;
+  gsap.delayedCall(D(1.2), () => { if (mode !== 'zoom' || turned || App.scene.hold) return; $('say').textContent = 'Drag sideways to look all the way round'; gsap.timeline().to($('round'), { autoAlpha: 1, duration: D(.5) }).to($('round'), { autoAlpha: 0, duration: D(.5) }, 4); });
+}
+addEventListener('keydown', e => { if (mode === 'zoom' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); turned = true; App.scene.orbit(e.key === 'ArrowLeft' ? -.08 : .08); } });
+
 /* ---------- a quick swipe sets the lanterns swinging ---------- */
 function shake() {
   hideHint(); if (reduced()) return;
@@ -152,6 +162,7 @@ function shake() {
 /* ---------- tilt the phone to look around ---------- */
 let level = null;                                      // how the phone is usually being held: it follows slowly, so any way of holding it feels straight
 function tilted(e) {
+  if (e.gamma !== null) App.tilts = 'on';
   const s = App.scene; look.hidden = true; if (!s || e.beta === null || e.gamma === null || reduced()) return;
   const turn = (screen.orientation?.angle ?? window.orientation ?? 0) * Math.PI / 180, g = Math.max(-60, Math.min(60, e.gamma)), b = e.beta;
   const x = g * Math.cos(turn) + b * Math.sin(turn), y = b * Math.cos(turn) - g * Math.sin(turn);
@@ -162,8 +173,8 @@ function tilted(e) {
 const Tilt = window.DeviceOrientationEvent, look = $('look');
 if (Tilt && matchMedia('(pointer:coarse)').matches) {
   if (Tilt.requestPermission && /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)) {   // an iPhone asks first, and only after a tap
-    look.hidden = reduced();
-    look.onclick = async () => { let ok = ''; try { ok = await Tilt.requestPermission(); } catch (e) {} look.hidden = true; if (ok === 'granted') { addEventListener('deviceorientation', tilted); App.cheer?.('Tilt your phone', 'Look around the hilltop', 3000); } };
+    look.hidden = reduced(); App.tilts = reduced() ? '' : 'ask';
+    look.onclick = async () => { let ok = ''; try { ok = await Tilt.requestPermission(); } catch (e) {} look.hidden = true; App.tilts = ''; run('tilt', ok); if (ok === 'granted') { addEventListener('deviceorientation', tilted); App.cheer?.('Tilt your phone', 'Look around the hilltop', 3000); } };
   } else addEventListener('deviceorientation', tilted);
 }
 

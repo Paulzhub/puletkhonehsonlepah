@@ -1,4 +1,4 @@
-/* The walkthrough on the first visit of every occasion: install the app, pinch to come closer, write a name.
+/* The walkthrough on the first visit of every occasion: install the app, come closer and look round, tilt the phone, set off fireworks, write a name.
    Each step lights up the real control, and doing the thing moves it on. */
 {
 const $ = id => document.getElementById(id), body = document.body, spot = $('spot'), card = $('tour');
@@ -7,7 +7,9 @@ const KEY = 'puletkhonehsonlepah-tour-' + window.SITE.event;   // a new occasion
 const seen = () => { try { return localStorage.getItem(KEY); } catch (e) { return '1'; } };
 const STEPS = {
   install: { on: 'install', title: 'Install the app', text: 'Tap the lit button to put Pu Letkhoneh Sonlepahte on your home screen, so it opens like an app.' },
-  zoom: { on: 'slot', title: touch ? 'Pinch to come closer' : 'Double-click to come closer', text: touch ? 'Try it now. Spread two fingers on the hilltop, or tap it twice.' : 'Try it now. Double-click anywhere on the hilltop.' },
+  zoom: { on: 'slot', title: touch ? 'Pinch to come closer' : 'Double-click to come closer', text: touch ? 'Try it now. Spread two fingers on the hilltop, or tap it twice. Then drag sideways to look all the way round.' : 'Try it now. Double-click anywhere on the hilltop, then drag sideways to look all the way round.' },
+  tilt: { get on() { return App.tilts === 'ask' ? 'look' : 'slot'; }, title: 'Tilt your phone', get text() { return App.tilts === 'ask' ? 'Tap the lit button and choose Allow. Then lean your phone from side to side to look around.' : 'Try it now. Lean your phone gently from side to side, and the hilltop moves with you.'; } },
+  fireworks: { on: 'fireworks', title: 'Set off fireworks', text: 'Tap the lit button to light up the sky over the lake.' },
   write: { on: 'write', title: 'Write a name with your finger', text: 'Tap the lit pencil, then write a loved one’s name in gold dust.' },
   share: { on: 'share-ink', title: 'Send it to them', text: 'Tap Share to send your picture, or Save to keep it. Tap the cross when you’re finished.' },
 };
@@ -43,7 +45,7 @@ function show(i) {
 const hide = () => gsap.to([spot, card], { autoAlpha: 0, duration: D(.3), overwrite: true });
 function start() {
   if (App.touring || App.view !== 'home') return;
-  list = [!$('install').hidden && 'install', App.scene && 'zoom', App.scene && 'write'].filter(Boolean);
+  list = [!$('install').hidden && 'install', App.scene && 'zoom', App.scene && App.tilts && 'tilt', App.scene && $('fireworks') && !matchMedia('(prefers-reduced-motion:reduce)').matches && 'fireworks', App.scene && 'write'].filter(Boolean);
   if (!list.length) return;
   App.touring = true; body.classList.add('touring'); App.setMode(''); show(0);
 }
@@ -76,11 +78,19 @@ $('install').addEventListener('click', async () => {
 hooks.mode.push((m, was) => {
   if (!App.touring) return;
   if (list[n] === 'zoom') {
-    if (m === 'zoom') { busy = true; hide(); timer = setTimeout(() => { App.setMode(''); }, 3200); }
+    if (m === 'zoom') { busy = true; hide(); linger(5500); }
     else if (was === 'zoom') { clearTimeout(timer); timer = setTimeout(() => { if (App.touring) show(n + 1); }, D(1) * 1000); }
   } else if (list[n] === 'write' && m === 'write') { busy = true; hide(); }
   else if (was === 'write') end();
 });
+/* While they are looking round, the walkthrough waits; it goes on a moment after the last touch */
+const linger = ms => { clearTimeout(timer); timer = setTimeout(() => App.setMode(''), ms); };
+const looking = () => App.touring && busy && list[n] === 'zoom' && body.classList.contains('free');
+addEventListener('pointerdown', () => { if (looking()) clearTimeout(timer); });
+addEventListener('pointerup', () => { if (looking()) linger(3500); });
+const onward = (k, ms) => { busy = true; hide(); clearTimeout(timer); timer = setTimeout(() => { if (App.touring && list[n] === k) show(n + 1); }, ms); };
+$('fireworks')?.addEventListener('click', () => { if (App.touring && !busy && list[n] === 'fireworks') onward('fireworks', 4500); });
+hooks.tilt.push(ok => { if (App.touring && list[n] === 'tilt') onward('tilt', ok === 'granted' ? 5000 : 300); });
 hooks.ink.push(what => {
   if (!App.touring) return;
   if (what === 'down') clearTimeout(timer);
