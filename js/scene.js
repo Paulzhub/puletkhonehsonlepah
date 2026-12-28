@@ -297,7 +297,7 @@ window.makeScene = function (canvas, reduced) {
   const HUES = [[1, .68, .26], [.80, .88, 1], [1, .86, .58], [.46, .62, 1]];   // gold, silver, champagne and blue
 
   /* ---------- writing in gold dust ---------- */
-  const INK = small ? 3200 : 5200, inkTo = new Float32Array(INK * 3), inkFrom = new Float32Array(INK * 3), inkBorn = new Float32Array(INK * 2).fill(-1);
+  const INK = small ? 9600 : 15600, inkTo = new Float32Array(INK * 3), inkFrom = new Float32Array(INK * 3), inkBorn = new Float32Array(INK * 2).fill(-1);
   const inkGeo = new T.BufferGeometry();
   inkGeo.setAttribute('position', new T.BufferAttribute(inkTo, 3)); inkGeo.setAttribute('aFrom', new T.BufferAttribute(inkFrom, 3)); inkGeo.setAttribute('aBorn', new T.BufferAttribute(inkBorn, 2));
   const ink = new T.Points(inkGeo, new T.ShaderMaterial({ ...glow, uniforms: { ...U, uClock: { value: 0 } },
@@ -428,8 +428,8 @@ window.makeScene = function (canvas, reduced) {
     ring(i, push) { balls[i].hit = { t: 0, a: push || .8 }; rung = balls[i]; },
     shake() { for (const b of balls) b.hit = { t: 0, a: Math.random() * 1.2 - .6 }; },
     inkAt(x, y) {
-      const [wx, wy] = toWorld(x, y), d = inkLast ? Math.hypot(wx - inkLast[0], wy - inkLast[1]) : 0, n = inkLast ? Math.ceil(d / .011) : 8;
-      U.uBlow.value = 0; ink.visible = true;
+      const [wx, wy] = toWorld(x, y), d = inkLast ? Math.hypot(wx - inkLast[0], wy - inkLast[1]) : 0, n = inkLast ? Math.ceil(d / .011) : 8, from = inkN % INK;
+      const was = inkN; U.uBlow.value = 0; ink.visible = true;
       for (let i = 1; i <= Math.min(n, 400); i++) {
         const u = i / n, k = inkN++ % INK, g = Math.random() * 6.2832, q = Math.pow(Math.random(), 2) * .1;
         const ex = inkLast ? inkLast[0] + (wx - inkLast[0]) * u : wx, ey = inkLast ? inkLast[1] + (wy - inkLast[1]) * u : wy;
@@ -439,10 +439,14 @@ window.makeScene = function (canvas, reduced) {
         inkBorn.set([clock, Math.random()], k * 2);
       }
       inkLast = [wx, wy];
-      for (const a of ['position', 'aFrom', 'aBorn']) inkGeo.attributes[a].needsUpdate = true;
+      inkGeo.setDrawRange(0, Math.min(inkN, INK));
+      for (const a of ['position', 'aFrom', 'aBorn']) {    // send only the new grains; a full buffer starts again from its first one
+        const q = inkGeo.attributes[a], z = q.itemSize; q.needsUpdate = true;
+        if (from + inkN - was > INK) q.addUpdateRange(0, INK * z); else q.addUpdateRange(from * z, (inkN - was) * z);
+      }
     },
     inkUp() { inkLast = null; },
-    inkGone() { inkBorn.fill(-1); inkGeo.attributes.aBorn.needsUpdate = true; ink.visible = false; inkN = 0; U.uBlow.value = 0; },
+    inkGone() { inkBorn.fill(-1); inkGeo.attributes.aBorn.addUpdateRange(0, INK * 2); inkGeo.attributes.aBorn.needsUpdate = true; ink.visible = false; inkN = 0; U.uBlow.value = 0; },
     get inked() { return inkN; },
     /* Send up a firework. With no place given, it opens somewhere above the middle of the screen. */
     firework(x = (Math.random() - .5) * visW * .8, y = visH * (.1 + Math.random() * .3), size = 1.5 + Math.random() * .9, hue = Math.floor(Math.random() * HUES.length)) {
