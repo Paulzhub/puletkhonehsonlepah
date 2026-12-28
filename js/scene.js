@@ -26,7 +26,7 @@ window.makeScene = function (canvas, reduced) {
     uTime: { value: 0 }, uTree: { value: 1 }, uFrame: { value: 0 }, uLit: { value: 0 }, uShow: { value: 0 }, uNight: { value: 0 },
     uScroll: { value: 0 }, uVel: { value: 0 }, uSpin: { value: 0 }, uPx: { value: 1 }, uScale: { value: 1 }, uFlash: { value: 0 },
     uStar: { value: 0 }, uBlow: { value: 0 }, uDone: { value: [0, 0, 0, 0, 0] },
-    uGold: { value: 0 }, uPath: { value: 0 }, uAurora: { value: 0 }, uValley: { value: 0 }, uZoom: { value: 1 }, uPaper: { value: 1 }, uHalf: { value: new T.Vector2(1, 1) },
+    uGold: { value: 0 }, uPath: { value: 0 }, uAurora: { value: 0 }, uValley: { value: 0 }, uZoom: { value: 1 }, uPaper: { value: 1 }, uBack: { value: 0 }, uHalf: { value: new T.Vector2(1, 1) },
     uAt: { value: new T.Vector3() }, uPtr: { value: new T.Vector3(99, 99, 0) }, uBurst: { value: new T.Vector3(0, 0, 9) },
   };
   const COMMON = `
@@ -148,12 +148,12 @@ window.makeScene = function (canvas, reduced) {
   for (let i = 0; i < B; i++) {
     const own = rnd(), a = i / B * 6.2832 + rnd(.16, -.16), r = i % 2 ? rnd(4.2, 3.4) : rnd(3.2, 2.4), y = -1.6 + 5.5 * ((i * .38197 + .5 * (i % 2)) % 1) + rnd(.25, -.25), size = rnd(.27, .19);
     const uOn = { value: 0 }, uName = { value: blank }, m = new T.Mesh(sheet, new T.ShaderMaterial({ ...glow,
-      uniforms: { uNight: U.uNight, uTime: U.uTime, uPaper: U.uPaper, uMap: { value: sheets[i === secret ? 3 : i % 3] }, uName, uOn, uGilt: { value: i === secret ? 1 : 0 }, uS: { value: own } },
+      uniforms: { uNight: U.uNight, uTime: U.uTime, uPaper: U.uPaper, uBack: U.uBack, uMap: { value: sheets[i === secret ? 3 : i % 3] }, uName, uOn, uGilt: { value: i === secret ? 1 : 0 }, uS: { value: own } },
       vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader: `uniform sampler2D uMap,uName; uniform float uNight,uTime,uPaper,uOn,uGilt,uS; varying vec2 v;
+      fragmentShader: `uniform sampler2D uMap,uName; uniform float uNight,uTime,uPaper,uBack,uOn,uGilt,uS; varying vec2 v;
         void main(){ vec4 t=texture2D(uMap,v); vec3 c=t.rgb; float body=smoothstep(.70,.95,t.a), air=1.-body;
           c=mix(c,dot(c,vec3(.4,.5,.1))*vec3(1.35,1.10,.46),uGilt*.75);
-          c*=(.93+.07*sin(uTime*3.1+uS*50.)*sin(uTime*1.9+uS*20.))*mix(.94,1.18,uOn);
+          c*=(.93+.07*sin(uTime*3.1+uS*50.)*sin(uTime*1.9+uS*20.))*mix(.94,1.18,uOn)*(1.-uBack);
           vec2 q=(v-vec2(.5,.50))/vec2(.62,.24)+.5; float ink=(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.)?texture2D(uName,q).a*uOn:0.;
           c=mix(c,vec3(.23,.05,.05),ink);
           float a=body*t.a+air*t.a*mix(.45,1.,uNight)*(1.+uOn*.35); a=min(a,1.)*smoothstep(uS*.45,uS*.45+.55,uPaper);
@@ -372,7 +372,7 @@ window.makeScene = function (canvas, reduced) {
   }
 
   /* ---------- input ---------- */
-  const ptr = { x: 99, y: 99, on: 0 }, opening = { k: 0 };   // k: 1 while the lanterns wait on the loading screen, 0 once they are home
+  const ptr = { x: 99, y: 99, on: 0 }, opening = { k: 0, up: 0 };   // k: 1 while the lanterns are behind the numbers on the loading screen, 0 once they are home; up: how far they have drifted
   let spinV = 0, scrollTo = 0, night = -1;
   const api = {
     U, resize, garland, reduced, renderer,
@@ -384,15 +384,15 @@ window.makeScene = function (canvas, reduced) {
     /* The numbers on the loading screen, moved by app.js and then taken away */
     years() {
       // every lantern begins lower down and larger, spread over the screen, and rises to its own place by the cross
-      const rank = balls.map((b, i) => i).sort((i, j) => balls[i].p[1] - balls[j].p[1]), long = visW > visH, wide = Math.min(visW, visH * (long ? 1.4 : .9)), low = long ? -.2 : -.31;
+      const rank = balls.map((b, i) => i).sort((i, j) => balls[i].p[1] - balls[j].p[1]), long = visW > visH, wide = Math.min(visW, visH * (long ? 1.4 : .9)), low = long ? -.24 : -.36, top = .34;
       rank.forEach((i, n) => {
         const b = balls[i], u = (n + .5) / balls.length;
-        b.from = [((n * .618034 + .2) % 1 - .5) * wide * .84, visH * (low + (.16 - low) * u), -.6 + 1.2 * b.s]; b.big = Math.min(2.3, wide * .082 / (b.size * home.s)) * (.72 + .5 * b.s);
+        b.from = [((n * .618034 + .2) % 1 - .5) * wide * .84, visH * (low + (top - low) * u), -2.6 + 2 * b.s]; b.big = Math.min(2.3, wide * .078 / (b.size * home.s)) * (.72 + .5 * b.s);
       });
       const y = window.makeYears(T, scene, U, visW, visH, small, balls, sheets.map(t => t.image));
-      return { U: y.U, opening, remove() { y.remove(); opening.k = 0; U.uPaper.value = 1; } };
+      return { U: y.U, opening, remove() { y.remove(); api.endOpening(); } };
     },
-    endOpening() { opening.k = 0; U.uPaper.value = U.uTree.value = 1; },
+    endOpening() { opening.k = opening.up = U.uBack.value = 0; U.uPaper.value = U.uTree.value = 1; },
     hold: false,                                       // true while a new wish is being shown: the lanterns stop drifting
     lanterns: balls.length - 1,                         // how many can carry a name
     secret,
@@ -497,7 +497,7 @@ window.makeScene = function (canvas, reduced) {
         let big = 1;
         if (early) {                                    // each one leaves in its own time, swaying a little as it climbs
           const q = 1 - step(1 - opening.k, b.s * .3, b.s * .3 + .7), f = b.from; big = 1 + (b.big - 1) * q;
-          v.x += (f[0] - v.x) * q + Math.sin(q * Math.PI) * Math.sin(b.s * 40) * .3; v.y += (f[1] + Math.sin(t * .9 + b.s * 30) * .04 - v.y) * q; v.z += (f[2] - v.z) * q;
+          v.x += (f[0] - v.x) * q + Math.sin(q * Math.PI) * Math.sin(b.s * 40) * .3; v.y += (f[1] + opening.up * visH * (.05 + .06 * b.s) + (still ? 0 : Math.sin(t * .9 + b.s * 30) * .04) - v.y) * q; v.z += (f[2] - v.z) * q;
         }
         const dx = v.x - p.x, dy = v.y - p.y, l = Math.hypot(dx, dy) + 1e-3, k = Math.max(0, 1 - l / 1.4) * p.z;
         v.x += dx / l * k * .2; v.y += dy / l * k * .1;

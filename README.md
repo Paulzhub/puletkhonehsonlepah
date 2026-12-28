@@ -23,7 +23,7 @@ GitHub Pages cannot store anything, so wishes go to a private Google Sheet throu
 1. Copy the current `index.html`, `css/` and `js/` into a folder named after the occasion, such as `new-year-2027/`. Point its links to `vendor/`, `fonts/`, `icons/` and the manifest one level up, as `christmas-2026/` does.
 2. In the copy, turn off what asks for something new: the form, shared goals, countdown, walkthrough and install button. `christmas-2026/` shows how. Its `event` stays the same, so it keeps reading its own tab.
 3. Add a picture and a link for it in the Memories section of `index.html`, and add the folder to `PAST` and `FILES` in `sw.js`.
-4. Change the home page for the new occasion: `event` and the words in `js/config.js`, the texts in `index.html`, `js/goals.js`, `js/card.js` and `js/ink.js`, the scene and the opening.
+4. Change the home page for the new occasion: `event` and the words in `js/config.js`, the texts in `index.html`, `js/goals.js`, `js/card.js` and `js/ink.js`, the scene and the opening. Keep the walkthrough: a new `event` shows it once to everyone again, so check that the words in `js/tour.js` fit the new scene.
 5. Raise the number in the cache name in `sw.js`.
 
 ## Files
@@ -44,7 +44,7 @@ GitHub Pages cannot store anything, so wishes go to a private Google Sheet throu
 | `js/ink.js` | saving or sharing a finger-written name |
 | `js/card.js` | sharing a wish as a picture |
 | `js/lanterns.js` | the sky of wish lanterns |
-| `js/tour.js` | the walkthrough on a first visit |
+| `js/tour.js` | the walkthrough, shown on the first visit of every occasion |
 | `js/install.js`, `sw.js` | installing to a phone, and opening offline |
 | `christmas-2026/` | Christmas 2026, kept as a memory |
 | `google-sheet/Code.gs` | the script that runs in the Google Sheet |
