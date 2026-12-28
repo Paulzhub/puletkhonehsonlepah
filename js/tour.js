@@ -1,13 +1,13 @@
-/* The walkthrough on a first visit: install the app, pinch into the tree, write a name.
+/* The walkthrough on a first visit: install the app, pinch to come closer, write a name.
    Each step lights up the real control, and doing the thing moves it on. */
 {
 const $ = id => document.getElementById(id), body = document.body, spot = $('spot'), card = $('tour');
 const { hooks, D } = App, touch = matchMedia('(pointer:coarse)').matches;
-if (!touch) $('sub').textContent = 'Double-click to zoom into the tree';
+if (!touch) $('sub').textContent = 'Double-click to come closer';
 const seen = () => { try { return localStorage.getItem('puletkhonehsonlepah-tour'); } catch (e) { return '1'; } };
 const STEPS = {
-  install: { on: 'install', title: 'Install the app', text: 'Tap the lit button to put Pu Letkhoneh Sonlepahte Christmas on your home screen, so it opens like an app.' },
-  zoom: { on: 'slot', title: touch ? 'Pinch to zoom into the tree' : 'Double-click to zoom into the tree', text: touch ? 'Try it now. Spread two fingers on the tree, or tap it twice.' : 'Try it now. Double-click anywhere on the tree.' },
+  install: { on: 'install', title: 'Install the app', text: 'Tap the lit button to put Pu Letkhoneh Sonlepahte on your home screen, so it opens like an app.' },
+  zoom: { on: 'slot', title: touch ? 'Pinch to come closer' : 'Double-click to come closer', text: touch ? 'Try it now. Spread two fingers on the hilltop, or tap it twice.' : 'Try it now. Double-click anywhere on the hilltop.' },
   write: { on: 'write', title: 'Write a name with your finger', text: 'Tap the lit pencil, then write a loved one’s name in gold dust.' },
   share: { on: 'share-ink', title: 'Send it to them', text: 'Tap Share to send your picture, or Save to keep it. Tap the cross when you’re finished.' },
 };
