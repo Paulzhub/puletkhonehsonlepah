@@ -59,7 +59,7 @@ const parts = {
 };
 const hooks = {};
 const run = (k, ...a) => hooks[k]?.forEach(f => f(...a));
-for (const k of ['open', 'settle', 'frame', 'lantern', 'zoomed-out', 'mode', 'ink', 'count', 'secret', 'candle']) hooks[k] = [];
+for (const k of ['open', 'settle', 'frame', 'lantern', 'zoomed-out', 'mode', 'ink', 'count', 'secret']) hooks[k] = [];
 const slotRect = () => $('slot').getBoundingClientRect();
 /* Where the form sits when no animation is moving it, kept inside the screen for the dust */
 function formRest() {
@@ -169,22 +169,25 @@ const threeReady = new Promise(r => {
   if (window.THREE) return r();
   $('three-js').addEventListener('load', r); $('three-js').addEventListener('error', r);
 });
-/* The opening: gold dust gathers into 2026, its last figure turns to 7, and it all rises away as light comes up behind the cross.
+/* The opening: gold dust gathers into 2026, its last figure turns to 7, and the dust gathers
+   again into lanterns, which float up to their places as light comes up behind the cross.
    Returns a timeline whose "leave" is the moment the page may arrive. */
 function turning() {
-  const n = scene.years(), N = n.U, S = scene.U, t = gsap.timeline({ paused: true }), slow = 'sine.inOut';
+  const n = scene.years(), o = n.opening, N = n.U, S = scene.U, t = gsap.timeline({ paused: true }), slow = 'sine.inOut';
   const to = (u, value, duration, at, ease = slow) => t.to(u, { value, duration, ease }, at);
   t.end = () => n.remove();
   S.uNight.value = 1; S.uTree.value = 0;
   if (reduced()) {                                     // the new year, held still
     N.uClock.value = 9; N.uTurn.value = 1; S.uLit.value = 1;
-    to(S.uShow, 1, .01, 0); t.addLabel('leave', 2.4); to(N.uGone, 9, .01, 2.4); to(S.uTree, 1, .01, 2.4);
+    to(S.uShow, 1, .01, 0); t.addLabel('leave', 2.4); t.call(t.end, null, 2.4); to(S.uTree, 1, .01, 2.4);
     return t;
   }
-  to(S.uShow, 1, 1.2, 0); t.fromTo(N.uClock, { value: 0 }, { value: 2.6, duration: 2.6, ease: 'none' }, .2);
-  to(N.uTurn, 1, 1.5, 2.9); to(N.uGlow, 1, .8, 3.7); to(N.uGlow, 0, 1.2, 4.6);
-  t.addLabel('leave', 5.3);
-  t.fromTo(N.uGone, { value: 0 }, { value: 2.6, duration: 2.6, ease: 'none' }, 5.3); to(S.uTree, 1, 2.2, 5.5); to(S.uLit, 1, 2.6, 6);
+  o.k = 1; S.uPaper.value = 0;
+  to(S.uShow, 1, 1.2, 0); t.fromTo(N.uClock, { value: 0 }, { value: 2.6, duration: 2.6, ease: 'none' }, .1);
+  to(N.uTurn, 1, 1.4, 2.6); to(N.uGlow, 1, .7, 3.3); to(N.uGlow, 0, .8, 4.2);
+  to(N.uLift, 1, 2.3, 4.5, 'none'); to(S.uPaper, 1, 1.7, 6);
+  t.addLabel('leave', 7.3);
+  t.to(o, { k: 0, duration: 3.3, ease: 'none' }, 7.3); to(S.uTree, 1, 2.2, 7.7); to(S.uLit, 1, 2.6, 8);
   return t;
 }
 
@@ -207,7 +210,7 @@ async function start() {
   });
   await Promise.all([fonts, three]); bump(.2);
   scene?.resize(slotRect());
-  if (scene) try { show = turning(); scene.render(.016); } catch (e) { console.warn('The opening is off:', e.message); show = null; scene.U.uTree.value = 1; paintTheme(); }
+  if (scene) try { show = turning(); scene.render(.016); } catch (e) { console.warn('The opening is off:', e.message); show = null; scene.endOpening(); paintTheme(); }
   if (!show) await wait(Math.max(0, (reduced() ? 700 : 2200) - (performance.now() - started)));
   let odd = false;
   gsap.ticker.add((t, ms) => {

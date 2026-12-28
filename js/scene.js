@@ -26,8 +26,7 @@ window.makeScene = function (canvas, reduced) {
     uTime: { value: 0 }, uTree: { value: 1 }, uFrame: { value: 0 }, uLit: { value: 0 }, uShow: { value: 0 }, uNight: { value: 0 },
     uScroll: { value: 0 }, uVel: { value: 0 }, uSpin: { value: 0 }, uPx: { value: 1 }, uScale: { value: 1 }, uFlash: { value: 0 },
     uStar: { value: 0 }, uBlow: { value: 0 }, uDone: { value: [0, 0, 0, 0, 0] },
-    uGold: { value: 0 }, uPath: { value: 0 }, uAurora: { value: 0 }, uValley: { value: 0 }, uZoom: { value: 1 }, uHalf: { value: new T.Vector2(1, 1) },
-    uCandle: { value: 0 }, uFlame: { value: 1 }, uLean: { value: 0 }, uOut: { value: 99 }, uAspect: { value: 1 },
+    uGold: { value: 0 }, uPath: { value: 0 }, uAurora: { value: 0 }, uValley: { value: 0 }, uZoom: { value: 1 }, uPaper: { value: 1 }, uHalf: { value: new T.Vector2(1, 1) },
     uAt: { value: new T.Vector3() }, uPtr: { value: new T.Vector3(99, 99, 0) }, uBurst: { value: new T.Vector3(0, 0, 9) },
   };
   const COMMON = `
@@ -147,20 +146,20 @@ window.makeScene = function (canvas, reduced) {
   const blank = new T.DataTexture(new Uint8Array(4), 1, 1); blank.needsUpdate = true;
   const sheet = new T.PlaneGeometry(2 * 116 / 82, 2 * 150 / 82), today = new Date(), secret = (today.getMonth() * 31 + today.getDate()) * 7 % B;   // the golden lantern moves to a new place every day and never carries a name
   for (let i = 0; i < B; i++) {
-    const a = i / B * 6.2832 + rnd(.16, -.16), r = i % 2 ? rnd(4.2, 3.4) : rnd(3.2, 2.4), y = -1.6 + 5.5 * ((i * .38197 + .5 * (i % 2)) % 1) + rnd(.25, -.25), size = rnd(.27, .19);
+    const own = rnd(), a = i / B * 6.2832 + rnd(.16, -.16), r = i % 2 ? rnd(4.2, 3.4) : rnd(3.2, 2.4), y = -1.6 + 5.5 * ((i * .38197 + .5 * (i % 2)) % 1) + rnd(.25, -.25), size = rnd(.27, .19);
     const uOn = { value: 0 }, uName = { value: blank }, m = new T.Mesh(sheet, new T.ShaderMaterial({ ...glow,
-      uniforms: { uNight: U.uNight, uTime: U.uTime, uMap: { value: sheets[i === secret ? 3 : i % 3] }, uName, uOn, uGilt: { value: i === secret ? 1 : 0 }, uS: { value: rnd() } },
+      uniforms: { uNight: U.uNight, uTime: U.uTime, uPaper: U.uPaper, uMap: { value: sheets[i === secret ? 3 : i % 3] }, uName, uOn, uGilt: { value: i === secret ? 1 : 0 }, uS: { value: own } },
       vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader: `uniform sampler2D uMap,uName; uniform float uNight,uTime,uOn,uGilt,uS; varying vec2 v;
+      fragmentShader: `uniform sampler2D uMap,uName; uniform float uNight,uTime,uPaper,uOn,uGilt,uS; varying vec2 v;
         void main(){ vec4 t=texture2D(uMap,v); vec3 c=t.rgb; float body=smoothstep(.70,.95,t.a), air=1.-body;
           c=mix(c,dot(c,vec3(.4,.5,.1))*vec3(1.35,1.10,.46),uGilt*.75);
           c*=(.93+.07*sin(uTime*3.1+uS*50.)*sin(uTime*1.9+uS*20.))*mix(.94,1.18,uOn);
           vec2 q=(v-vec2(.5,.50))/vec2(.62,.24)+.5; float ink=(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.)?texture2D(uName,q).a*uOn:0.;
           c=mix(c,vec3(.23,.05,.05),ink);
-          float a=body*t.a+air*t.a*mix(.45,1.,uNight)*(1.+uOn*.35); a=min(a,1.);
+          float a=body*t.a+air*t.a*mix(.45,1.,uNight)*(1.+uOn*.35); a=min(a,1.)*smoothstep(uS*.45,uS*.45+.55,uPaper);
           gl_FragColor=vec4(c*a,a*mix(1.,mix(.45,1.,body),uNight)); }` }));
     m.renderOrder = 3; m.frustumCulled = false; scene.add(m);
-    balls.push({ p: [Math.cos(a) * r, y, Math.sin(a) * r * .8], size, s: rnd(), m, uOn, uName });
+    balls.push({ p: [Math.cos(a) * r, y, Math.sin(a) * r * .8], size, s: own, m, uOn, uName });
   }
 
   /* ---------- soft points: gold dust round the cross, and sparks that rise through the air ---------- */
@@ -337,68 +336,6 @@ window.makeScene = function (canvas, reduced) {
   }
   let rung = null, plain = false;                      // plain: no names, for a picture that leaves the site
 
-  /* ---------- candlelight: a wax candle in front of the dimmed hill ---------- */
-  const candle = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ ...glow, depthTest: false, uniforms: U,
-    vertexShader: 'varying vec2 v; void main(){ v=position.xy; gl_Position=vec4(position.xy,0.,1.); }',
-    fragmentShader: `precision highp float; uniform float uTime,uCandle,uFlame,uLean,uOut,uAspect; varying vec2 v;
-      float hash(vec2 p){ p=fract(p*vec2(123.34,345.45)); p+=dot(p,p+34.345); return fract(p.x*p.y); }
-      float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y); }
-      float drip(vec2 p,float x,float len,float w){ p.x-=x; p.y+=clamp(-p.y,0.,len); float d=length(p*vec2(1.,.8))/w; return smoothstep(1.,.0,d*d); }
-      float drips(vec2 p){ p.x+=.0022*sin(p.y*70.+p.x*90.); return max(max(drip(p,-.056,.074,.0120),drip(p,-.030,.026,.0150)),max(drip(p,.022,.128,.0125),max(drip(p,.041,.060,.0140),drip(p,.066,.036,.0090)))); }
-      void lay(inout vec4 o,vec3 c,float a){ o.rgb=mix(o.rgb,c,a); o.a=max(o.a,a); }
-      void main(){
-        vec2 p=v*vec2(uAspect,1.)*.5; const float R=.078, TOP=-.185; float px=fwidth(p.y)*1.2;
-        float fl=noise(vec2(uTime*2.1,3.))*.6+noise(vec2(uTime*5.3,9.))*.4, L=uFlame*(.90+.12*fl);
-        vec2 heart=vec2(uLean*.045,TOP+.115); float d=length((p-heart)*vec2(1.,.86));
-        vec4 o=vec4(vec3(1.,.46,.15)*(exp(-d*5.2)*.34+exp(-d*15.)*.62)*L, mix(.93,.70,exp(-d*d*9.)*L));
-        o.rgb+=(hash(p*911.+fract(uTime))-.5)*.012;                                        // keeps the wide glow free of bands
-
-        // wax
-        float rim=TOP+.005*sin(p.x*61.)+.004*noise(vec2(p.x*70.,2.)), nx=p.x/R, bow=sqrt(max(0.,1.-nx*nx));
-        float h=rim-.011*bow-p.y;                                                          // depth below the near edge of the rim
-        float inside=smoothstep(px,-px,abs(p.x)-R)*smoothstep(-px,px,rim+.013*bow-p.y);
-        if(inside>0.){
-          vec2 q0=vec2(p.x,p.y-TOP+.012); float dr=drips(q0), lean=dr-drips(q0+vec2(.0035,-.004));
-          float dd=max(h,0.), side=pow(bow,.7);
-          vec3 c=vec3(.80,.60,.46)*(.05+.05*side);
-          c+=L*vec3(1.,.50,.20)*exp(-dd*8.5)*(.32+.55*side)*.95;                           // light carried down inside the wax
-          c+=L*vec3(1.,.66,.36)*exp(-dd*34.)*.38*side;
-          c*=.94+.12*noise(p*vec2(26.,9.));
-          c+=(L*.9+.05)*exp(-dd*7.)*vec3(1.,.70,.46)*(dr*.10+lean*.34);
-          if(h<0.){                                                                        // the melted pool on top
-            vec2 e=vec2(nx,(p.y-rim)/.0125); float r=length(e);
-            vec3 pool=vec3(.98,.60,.27)*(.05+.80*L)*(.72+.28*(1.-r)); pool+=L*vec3(1.,.86,.6)*exp(-(p.x-uLean*.01)*(p.x-uLean*.01)*7200.)*.7*smoothstep(1.,.2,r);
-            c=mix(pool,vec3(1.,.74,.48)*(.06+.94*L),smoothstep(.74,.95,r));
-          }
-          lay(o,c,inside);
-        }
-        // wick
-        float wy=(p.y-TOP+.004)/.034, wx=.0035*sin(max(wy,0.)*2.6);
-        float wick=smoothstep(.0026+px,.0026-px*.5,abs(p.x-wx))*step(0.,wy)*smoothstep(1.02,.96,wy);
-        float ember=smoothstep(.62,1.,wy)*max(uFlame*.9,exp(-uOut*.9));
-        lay(o,mix(vec3(.05,.025,.02)+L*vec3(.12,.04,.01),vec3(1.,.36,.08),ember),wick);
-
-        // flame
-        float tall=.185*(.93+.09*fl)*sqrt(max(uFlame,0.))*(1.-.22*min(abs(uLean),1.4)), t=(p.y-TOP-.016)/max(tall,.001);
-        if(t>0.&&t<1.&&uFlame>.01){
-          float cx=uLean*.105*pow(t,1.55)+(noise(vec2(t*2.2-uTime*2.4,1.))-.5)*.017*t*t, hw=.058*pow(t,.46)*pow(1.-t,.80)*(.55+.45*uFlame), q=abs(p.x-cx)/max(hw,.0004);
-          float body=smoothstep(1.,.38,q)*smoothstep(0.,.07,t);
-          vec3 c=mix(vec3(1.,.36,.05),vec3(1.,.74,.30),smoothstep(1.,.62,q)); c=mix(c,vec3(1.,.95,.76),smoothstep(.80,.18,q)*smoothstep(.16,.42,t)*smoothstep(1.05,.55,t));
-          float low=smoothstep(.27,.06,t); c=mix(c,vec3(.20,.30,.92)*.75,low*smoothstep(.15,.9,q)*.85);
-          float dark=smoothstep(.6,.0,q)*smoothstep(.30,.10,t); c=mix(c,vec3(.62,.27,.08),dark*.75);
-          lay(o,c,body*mix(1.,.60,max(low,dark))*min(1.,uFlame*1.6));
-        }
-        // smoke after it is put out
-        if(uOut<7.){
-          float y=p.y-TOP-.03, rise=uOut*.13, s=smoothstep(rise,rise-.10,y)*step(0.,y);
-          float x=p.x-wx-(noise(vec2(y*7.-uTime*.9,4.))-.5)*.16*min(y*3.2,1.)-(noise(vec2(y*19.-uTime*1.7,7.))-.5)*.035*min(y*4.,1.), w=.0028+y*.040;
-          float a=(exp(-x*x/(w*w))*.5+exp(-(x-w*.9*sin(y*22.-uTime*1.2))*(x-w*.9*sin(y*22.-uTime*1.2))/(w*w*.12))*.35)*s*smoothstep(0.,.25,uOut)*smoothstep(6.5,2.5,uOut)*exp(-y*3.2);
-          o.rgb+=vec3(.62,.58,.60)*a*.55; o.a=max(o.a,a*.5);
-        }
-        gl_FragColor=vec4(o.rgb,min(o.a,1.))*uCandle;
-      }` }));
-  candle.frustumCulled = false; candle.renderOrder = 20; candle.visible = false; scene.add(candle);
-
   /* ---------- layout ---------- */
   const base = { s: 1, x: 0, y: 0 }, home = { s: 1, x: 0, y: 0 }, zoom = { z: 1, x: 0, y: 0 };
   let W = 1, H = 1, visW = 1, visH = 1;
@@ -406,7 +343,7 @@ window.makeScene = function (canvas, reduced) {
   let slotNow = null;
   function resize(slot) { slotNow = slot; fit(innerWidth, innerHeight, slot, ratio); }
   function fit(w, h, slot, ratio) {
-    W = w; H = h; U.uAspect.value = W / H;
+    W = w; H = h;
     renderer.setPixelRatio(ratio); renderer.setSize(W, H, false);
     camera.aspect = W / H; camera.updateProjectionMatrix();
     visH = 2 * Math.tan(FOV * Math.PI / 360) * CAM; visW = visH * W / H;
@@ -435,7 +372,7 @@ window.makeScene = function (canvas, reduced) {
   }
 
   /* ---------- input ---------- */
-  const ptr = { x: 99, y: 99, on: 0 };
+  const ptr = { x: 99, y: 99, on: 0 }, opening = { k: 0 };   // k: 1 while the lanterns wait on the loading screen, 0 once they are home
   let spinV = 0, scrollTo = 0, night = -1;
   const api = {
     U, resize, garland, reduced, renderer,
@@ -445,7 +382,17 @@ window.makeScene = function (canvas, reduced) {
     scroll(y, v) { scrollTo = y / H * 2.2; U.uVel.value += (clamp(v / 40, -1, 1) - U.uVel.value) * .3; },
     zoom, toWorld,
     /* The numbers on the loading screen, moved by app.js and then taken away */
-    years() { return window.makeYears(T, scene, U, visW, visH, small); },
+    years() {
+      // every lantern begins lower down and larger, spread over the screen, and rises to its own place by the cross
+      const rank = balls.map((b, i) => i).sort((i, j) => balls[i].p[1] - balls[j].p[1]), long = visW > visH, wide = Math.min(visW, visH * (long ? 1.4 : .9)), low = long ? -.2 : -.31;
+      rank.forEach((i, n) => {
+        const b = balls[i], u = (n + .5) / balls.length;
+        b.from = [((n * .618034 + .2) % 1 - .5) * wide * .84, visH * (low + (.16 - low) * u), -.6 + 1.2 * b.s]; b.big = Math.min(2.3, wide * .082 / (b.size * home.s)) * (.72 + .5 * b.s);
+      });
+      const y = window.makeYears(T, scene, U, visW, visH, small, balls, sheets.map(t => t.image));
+      return { U: y.U, opening, remove() { y.remove(); opening.k = 0; U.uPaper.value = 1; } };
+    },
+    endOpening() { opening.k = 0; U.uPaper.value = U.uTree.value = 1; },
     hold: false,                                       // true while a new wish is being shown: the lanterns stop drifting
     lanterns: balls.length - 1,                         // how many can carry a name
     secret,
@@ -505,7 +452,7 @@ window.makeScene = function (canvas, reduced) {
     get crossAt() { return [U.uAt.value.x, U.uAt.value.y + CROSS.beam * U.uScale.value]; },
     /* Draw the cross and the hill by themselves at w by h pixels, inside `slot`, and hand the canvas to `use`. The screen never shows it. */
     portrait(w, h, slot, use) {
-      const want = { uTree: 1, uShow: 1, uLit: 1, uFrame: 0, uNight: 1, uScroll: 0, uVel: 0, uSpin: .4, uFlash: 0, uCandle: 0, uStar: Math.max(.45, U.uStar.value) };
+      const want = { uTree: 1, uShow: 1, uLit: 1, uFrame: 0, uNight: 1, uScroll: 0, uVel: 0, uSpin: .4, uFlash: 0, uStar: Math.max(.45, U.uStar.value) };
       const kept = {}, z = { ...zoom }, spun = spinV, to = scrollTo, light = api.light, burst = U.uBurst.value.z, on = U.uPtr.value.z;
       for (const k in want) { kept[k] = U[k].value; U[k].value = want[k]; }
       Object.assign(zoom, { z: 1, x: 0, y: 0 }); spinV = scrollTo = 0; plain = api.light = true; U.uBurst.value.z = 9; U.uPtr.value.z = 0;
@@ -536,29 +483,38 @@ window.makeScene = function (canvas, reduced) {
     if (fire.visible) { let on = false; for (const q of shells) { q.w += dt; if (q.w < 2.7) on = true; } fire.visible = on; }
     const p = U.uPtr.value, e = 1 - Math.exp(-dt * 9);
     p.x += (ptr.x - p.x) * e; p.y += (ptr.y - p.y) * e; p.z += (ptr.on - p.z) * (1 - Math.exp(-dt * 5));
-    U.uOut.value += dt; candle.visible = U.uCandle.value > .002;
     if (night !== U.uNight.value) { night = U.uNight.value; renderer.toneMappingExposure = 1.1 - night * .2; key.intensity = 2.4 - night * 1.5; }
 
     const t = U.uTime.value, wT = U.uTree.value, s = U.uScale.value, at = U.uAt.value, show = U.uShow.value, c = Math.cos(U.uSpin.value), n = Math.sin(U.uSpin.value);
     const there = wT * show > .002;
     path.visible = there && U.uPath.value > .001; aurora.visible = there && U.uAurora.value > .001;
     land.visible = hill.visible = cross.visible = halo.visible = there;
-    for (const b of balls) b.m.visible = there;
-    if (there) {
+    const early = opening.k > 0;
+    for (const b of balls) b.m.visible = there || early;
+    if (there || early) {
       balls.forEach(b => {
         v.set(b.p[0] * c + b.p[2] * n, b.p[1] + (still || api.hold ? 0 : Math.sin(t * .42 + b.s * 40) * .13), b.p[2] * c - b.p[0] * n).multiplyScalar(s).add(at);
+        let big = 1;
+        if (early) {                                    // each one leaves in its own time, swaying a little as it climbs
+          const q = 1 - step(1 - opening.k, b.s * .3, b.s * .3 + .7), f = b.from; big = 1 + (b.big - 1) * q;
+          v.x += (f[0] - v.x) * q + Math.sin(q * Math.PI) * Math.sin(b.s * 40) * .3; v.y += (f[1] + Math.sin(t * .9 + b.s * 30) * .04 - v.y) * q; v.z += (f[2] - v.z) * q;
+        }
         const dx = v.x - p.x, dy = v.y - p.y, l = Math.hypot(dx, dy) + 1e-3, k = Math.max(0, 1 - l / 1.4) * p.z;
         v.x += dx / l * k * .2; v.y += dy / l * k * .1;
         let sw = (still ? 0 : Math.sin(t * .7 + b.s * 20) * .05) - spinV * .06 + dx / l * k * .3;
         if (b.hit) { b.hit.t += dt; sw += Math.sin(b.hit.t * 6) * b.hit.a * .5 * Math.exp(-b.hit.t * 1.5); if (b.hit.t > 4) b.hit = null; }
         b.w = [v.x, v.y, v.z];
         v.z += (b.front || 0) * s;
-        const far = clamp(.86 + b.p[2] * c * .03, .7, 1), grown = Math.max(1e-4, b.size * s * far * (b.lit ? 1.25 : 1) * (b.grow || 1) * step(wT * show, b.s * .4, b.s * .4 + .6));
+        const far = clamp(.86 + b.p[2] * c * .03, .7, 1), grown = Math.max(1e-4, b.size * s * far * (b.lit ? 1.25 : 1) * (b.grow || 1) * big * (early ? 1 : step(wT * show, b.s * .4, b.s * .4 + .6)));
+        b.m.renderOrder = early && v.z < 0 && v.y > at.y + (CROSS.foot + .6) * s ? -1.7 : 3;   // on the way up, those passing behind the cross are painted before it
         b.m.position.copy(v); b.m.rotation.z = sw; b.m.scale.setScalar(grown);
         if (b.lit && plain) { b.m.material.uniforms.uName.value = blank; } else if (b.lit) b.uName.value = b.lit.map;
       });
+    }
+    if (there) {
       const g = step(wT, 0, .8);
-      cross.position.set(at.x, at.y - (1 - g) * 2.2 * s, 0); cross.scale.setScalar(Math.max(1e-4, s)); cross.userData.wood.opacity = g * show; cross.rotation.y = -.20 + clamp(spinV, -3, 3) * .05;
+      cross.position.set(at.x, at.y - (1 - g) * 2.2 * s, 0); cross.scale.setScalar(Math.max(1e-4, s)); cross.userData.wood.opacity = g * show; cross.userData.wood.depthWrite = !early || g * show > .98;   // a cross still fading in must not cut into the lanterns
+      cross.rotation.y = -.20 + clamp(spinV, -3, 3) * .05;
       halo.position.set(at.x, at.y + CROSS.beam * s, -1.2 * s); halo.scale.setScalar((9 + 3 * U.uStar.value) * s);
       behind.position.set(at.x + 1.6 * s, at.y + (CROSS.beam + 1.4) * s, -2.2 * s); behind.intensity = (2.6 + 2.4 * U.uStar.value + U.uFlash.value * 2) * U.uLit.value;
     }
