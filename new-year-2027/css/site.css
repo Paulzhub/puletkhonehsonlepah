@@ -69,7 +69,7 @@ h2:focus{outline:0}.card:focus-visible,#deck:focus-visible{outline-offset:-4px}
 #fireworks{transition:background .4s var(--ease),color .4s var(--ease),box-shadow .4s var(--ease)}
 #fireworks[aria-pressed=true]{color:#022918;background:linear-gradient(140deg,#f5e5c6,#c4a15b);box-shadow:0 0 0 3px #d2b57a66,0 0 22px 4px #d2b57a99}
 #sound path{transition:opacity .3s var(--ease)}
-#sound .a,#sound[aria-pressed=true] .b{opacity:0}#sound[aria-pressed=true] .a{opacity:1}
+#sound[aria-pressed=true] .b{opacity:0}
 #tools{gap:8px}
 body:not(.at-home) #tools,.free #tools,.loading #tools{opacity:0;visibility:hidden}
 

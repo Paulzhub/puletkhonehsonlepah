@@ -1,7 +1,7 @@
 /* Keeps the site's own files on the phone so it opens offline. Wishes are never stored here.
    The site opens from these files at once, whatever the signal. A new version is fetched quietly while it is open and shows on
    the visit after. That only happens when the number below changes, so raise it with every change to the site. */
-const VERSION = 19;
+const VERSION = 20;
 importScripts('js/now.js?' + VERSION);                 // the list of occasions; the number keeps an old copy of the list from being used
 const CACHE = 'puletkhonehsonlepah-' + VERSION, OWN = OCCASIONS.map(o => o.at);
 /* What is kept from the start: the family page and the newest occasion with every script and style their index.html asks for, and these.
@@ -28,6 +28,7 @@ self.addEventListener('fetch', e => {
   const u = new URL(e.request.url), home = self.registration.scope;
   if (e.request.method !== 'GET' || u.origin !== location.origin || !u.href.startsWith(home)) return;
   if (u.pathname.endsWith('/manifest.webmanifest')) return;   // the app icon and loading colour change with the occasion, so always ask for the latest
+  if (e.request.headers.has('range')) return;           // the song: phones ask for it in pieces, which a kept copy can't give
   let key = e.request;
   if (e.request.mode === 'navigate') {
     const at = (u.origin + u.pathname).slice(home.length).replace(/index\.html$/, '');

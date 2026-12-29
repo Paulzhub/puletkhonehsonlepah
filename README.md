@@ -115,6 +115,15 @@ Keep these for a new occasion too:
 - The offline copy is made after the opening (`shared/js/install.js`). It holds the family page and the newest occasion, with every script and style their `index.html` asks for. A past occasion is kept once it is opened, until the next version.
 - The scene is drawn about 30 times a second behind another page and twice a second while it is paused. If you add something to the scene that moves by itself, without a GSAP tween, add it to `moving` in `shared/js/scene.js`.
 
+## Music
+
+The music button at the top of the New Year page plays the sound file named in `music` in `new-year-2027/js/config.js`, kept in that folder. The code is in `new-year-2027/js/touch.js`. The same button turns the chimes and the sound of the fireworks on and off.
+
+- The song starts as someone enters. Most phones allow no sound before a tap, so there it starts at the first tap anywhere. If someone turns it off, it stays off on their next visits.
+- It stops while the phone is locked or another app is open, and it needs a connection.
+- Keep the file small, about 1 MB a minute or less: every visitor who hears it downloads it.
+- Never add a recording to this public repository unless the family made it or has the owner's permission. Don't take the sound out of a YouTube video or hide its player: YouTube's rules forbid both.
+
 ## Files
 
 | File | Controls |

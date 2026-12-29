@@ -74,6 +74,19 @@ const checks = {
     await go(p, 'wishes'); await p.locator('#deck button', { hasText: 'Share' }).first().evaluate(b => b.click()); await p.waitForFunction(() => document.getElementById('pic').open && !document.getElementById('pic-share').disabled, null, { timeout: 20000 }); return p;
   },
   'golden lantern': async s => { const p = await s.open('', { date: BETWEEN }); await p.evaluate(() => App.run('secret')); await p.waitForFunction(() => document.getElementById('gold').open); assert.match(await text(p, '#gold-text'), /every day of the year/); return p; },
+  'music on New Year': async s => {
+    const wav = Buffer.alloc(44 + 16000); wav.write('RIFF'); wav.writeUInt32LE(16036, 4); wav.write('WAVEfmt ', 8); [16, 0x10001, 8000, 8000, 0x80001].forEach((n, i) => wav.writeUInt32LE(n, 16 + i * 4)); wav.write('data', 36); wav.writeUInt32LE(16000, 40); wav.fill(128, 44);
+    fs.writeFileSync(path.join(COPY, 'new-year-2027/test-song.wav'), wav);
+    const f = path.join(COPY, 'new-year-2027/js/config.js'), was = fs.readFileSync(f, 'utf8'), pressed = p => p.getAttribute('#sound', 'aria-pressed');
+    const setup = c => c.route(/new-year-2027\/js\/config\.js/, r => r.fulfill({ contentType: 'text/javascript', body: was.replace(/music: '.*?'/, "music: 'test-song.wav'") }));
+    const p = await s.open('', { date: NEW_YEAR, setup });
+    assert.equal(await p.locator('#sound').count(), 1); if (await pressed(p) === 'false') await p.click('#sub'); await until(async () => await pressed(p) === 'true', 'the song starts at the first tap');
+    assert.equal(await p.getAttribute('#sound', 'aria-label'), 'Stop music');
+    await go(p, 'wishes'); assert.equal(await pressed(p), 'true', 'it plays on behind the other pages'); await go(p, 'home');
+    await p.click('#sound'); assert.equal(await pressed(p), 'false', 'the button stops it'); await p.click('#sub'); await wait(600); assert.equal(await pressed(p), 'false', 'and another tap does not start it');
+    await p.reload(); await s.ready(p); await p.click('#sub'); await wait(600); assert.equal(await pressed(p), 'false', 'it stays off on the next visit');
+    await p.click('#sound'); await until(async () => await pressed(p) === 'true', 'the button starts it'); return p;
+  },
   'computer screen': async s => { const p = await s.open('', { date: BETWEEN, desk: true }); await round(p); return p; },
   'opens offline': async s => {
     const p = await s.open('', { date: BETWEEN, offline: true });

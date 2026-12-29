@@ -35,14 +35,31 @@ function boom(across, size) {
 }
 App.chime = chime;
 App.fanfare = () => [0, 2, 3, 5, 7].forEach((n, i) => chime(n, i * .13));
+/* ---------- the song, and the one button for all sound ---------- */
+/* It starts as someone enters. Most phones allow no sound before a tap, so there it starts at the first tap anywhere.
+   Someone who turned it off is not played to again until they turn it on. */
+const KEY = 'puletkhonehsonlepah-music', song = window.SITE.music ? Object.assign(new Audio(), { src: window.SITE.music, loop: true, preload: 'none', volume: .55 }) : null;
+let want = !!song; try { if (localStorage.getItem(KEY) === '0') want = false; } catch (e) {}
+function paintSound() { $('sound').setAttribute('aria-pressed', on); $('sound').setAttribute('aria-label', (on ? 'Stop ' : 'Play ') + (song ? 'music' : 'chimes')); }
+function bells() { try { audio ??= new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); return true; } catch (e) { return false; } }
+async function begin(tapped) {
+  if (on || !want || document.hidden) return;
+  if (tapped) bells();                                 // only a tap may wake the chimes
+  if (song) try { await song.play(); } catch (e) { if (tapped === 'button' && e.name !== 'AbortError') App.say('The music could not play'); return; }
+  if (!want || document.hidden) return song?.pause();  // turned off, or put away, while it was loading
+  on = true; paintSound();
+}
 $('sound').onclick = () => {
-  on = !on;
-  if (on) try { audio ??= new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) { on = false; }
-  $('sound').setAttribute('aria-pressed', on);
-  $('sound').setAttribute('aria-label', on ? 'Turn chimes off' : 'Turn chimes on');
-  
-  chime(3); chime(5, .12);
+  want = !on; if (song) try { localStorage.setItem(KEY, want ? '1' : '0'); } catch (e) {}
+  if (want) return begin('button').then(() => { if (!song) { chime(3); chime(5, .12); } });
+  on = false; song?.pause(); paintSound();
 };
+paintSound();
+if (song) {
+  addEventListener('load', () => begin());
+  for (const t of ['pointerup', 'click', 'keydown']) addEventListener(t, e => { if (!e.target.closest?.('#sound')) { if (on && !audio) bells(); begin('tap'); } }, true);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (on) { on = false; song.pause(); } } else begin(); });   // quiet while the phone is locked or on another app
+}
 
 /* ---------- "free" play: the page steps aside for the cross or the writing ---------- */
 /* The phone's Back button leaves the close-up or the writing, not the site: each adds a step to the history, taken away again when it closes. */

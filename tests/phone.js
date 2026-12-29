@@ -13,8 +13,9 @@ module.exports = async root => {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   /* date: what the phone's clock says; look: dark, light or still (reduced motion); tour: show the walkthrough; offline: allow the offline copy.
      draw: really draw the scene. Without a graphics card that is very slow, so elsewhere the scene runs, and its shaders are built, but nothing is painted. */
-  const open = async (url, { date, look = 'dark', tour, offline, desk, draw } = {}) => {
+  const open = async (url, { date, look = 'dark', tour, offline, desk, draw, setup } = {}) => {
     const c = await browser.newContext({ viewport: desk ? { width: 1280, height: 800 } : { width: 390, height: 844 }, hasTouch: !desk, isMobile: !desk, timezoneId: 'Asia/Kolkata', reducedMotion: look === 'still' ? 'reduce' : 'no-preference', serviceWorkers: offline ? 'allow' : 'block' });
+    await setup?.(c);
     const lists = {}, sent = [];
     await c.route(/script\.google/, r => {
       const q = r.request();

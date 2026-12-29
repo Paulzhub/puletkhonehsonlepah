@@ -22,6 +22,7 @@ for (const o of site.OCCASIONS) {
   ok(has(o.at + 'index.html') && has(o.at + 'cover.jpg'), `${o.at} needs an index.html and a cover.jpg`); if (!has(o.at + 'index.html')) continue;
   ok(o.name && [o.from, o.day].every(d => /^\d{4}-\d\d-\d\d$/.test(d)) && o.from <= o.day, `${o.at}: the name and dates in js/now.js`);
   const page = read(o.at + 'index.html'), w = { window: {} }; vm.runInNewContext(read(o.at + 'js/config.js'), w);
+  if (w.window.SITE.music) ok(has(o.at + w.window.SITE.music), `${o.at}js/config.js: the song ${w.window.SITE.music} is missing`);
   ok(w.window.SITE.event === name, `${o.at}js/config.js: event should be ${name}`);
   if (page.includes('js/now.js')) ok(page.includes(`data-at="${o.at}"`), `${o.at}index.html: data-at should be ${o.at}`);
   const picture = page.match(/property="og:image" content="([^"]+)"/)?.[1] || '';
