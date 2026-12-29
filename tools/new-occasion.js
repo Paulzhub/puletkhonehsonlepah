@@ -16,6 +16,7 @@ page = page.replace(/(href|src)="(manifest|icons\/|fonts\/|vendor\/|shared\/|js\
 for (const [tag, text] of [['name="description"', `Leave ${name} wishes for the Pu Letkhoneh Sonlepah family, and read the ones left for you.`], ['property="og:title"', `${title} ${name}`],
   ['property="og:description"', `Leave ${name} wishes for the Pu Letkhoneh Sonlepah family.`], ['property="og:url"', `${site}${folder}/`], ['property="og:image"', `${site}${folder}/share.jpg`]])
   page = page.replace(new RegExp(`<meta ${tag} content="[^"]*">`), () => `<meta ${tag} content="${text}">`);
+page = swap(swap(page, 'icons/family-192', `icons/${folder}-192`), 'icons/family-apple-touch', `icons/${folder}-apple-touch`);
 page = swap(page, '<html lang="en"', `<html lang="en" data-at="${folder}/"`);
 page = swap(page, `<title>${title}</title>`, `<title>${title} ${name}</title>`);
 page = swap(page, `<h1>${title}</h1>`, `<h1>${title} <span>${name}</span></h1>
@@ -58,10 +59,11 @@ for (const d of ['css', 'js']) fs.mkdirSync(path.join(to, d), { recursive: true 
 const write = (f, s) => fs.writeFileSync(path.join(to, f), s);
 write('index.html', page); write('js/config.js', config); write('js/look.js', read('js/look.js')); write('css/look.css', read('css/look.css'));
 console.log(`${folder}/ is made, with the family page's colours for now. Still to do:
-- css/look.css and js/look.js: its colours
+- css/look.css and js/look.js: its colours, and the theme-color line in index.html, which is also the app's loading colour
 - js/config.js and index.html: read the words through
 - cover.jpg (860 x 740, for Memories) and share.jpg (1200 x 630, for the link preview)
 - js/now.js: add to the top of the list
   { at: '${folder}/', name: '${name}', from: '(the date it may first show)', day: '${day}' },
+- node tools/icons.js ${folder}: draws its app icons, once its colours are right and it is in the list
 - sw.js: raise VERSION
 - the Google Sheet: a row in the tab Occasions`);
