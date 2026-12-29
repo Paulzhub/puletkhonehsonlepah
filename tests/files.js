@@ -41,8 +41,10 @@ for (const f of files.filter(f => f.endsWith('js/wishes.js') && !f.startsWith('c
 /* Phones keep the version they have until the number in sw.js changes */
 const than = process.argv[2];
 if (than) {
-  const changed = git('diff', '--name-only', than).split('\n').concat(git('ls-files', '-o', '--exclude-standard').split('\n')).filter(f => f && !/^(README\.md|LICENSE.*|\.|tests\/|tools\/|google-sheet\/)|(^|\/)share[^/]*\.jpg$|(^|\/)OFL.*\.txt$/.test(f));
+  const changed = git('diff', '--name-only', than).split('\n').concat(git('ls-files', '-o', '--exclude-standard').split('\n')).filter(f => f && !/^([A-Z]+\.md|LICENSE.*|\.|tests\/|tools\/|google-sheet\/)|(^|\/)share[^/]*\.jpg$|(^|\/)OFL.*\.txt$/.test(f));
   const number = s => +(s.match(/VERSION = (\d+)/) || s.match(/puletkhonehsonlepah-(\d+)/) || [])[1];
   if (changed.length) ok(number(read('sw.js')) > number(git('show', than + ':sw.js')), `raise VERSION in sw.js, because these changed: ${changed.slice(0, 5).join(', ')}`);
 }
+/* HANDOVER.md is used to update Paulz's other sites, so it must keep up with every version */
+if (has('HANDOVER.md')) { const v = read('sw.js').match(/VERSION = (\d+)/)[1], h = read('HANDOVER.md'); ok(h.includes(`**Matches version ${v} of this site**`) && h.includes(`\n| ${v} | `), `HANDOVER.md does not have version ${v} yet: add it to the log and to the line "Matches version"`); }
 console.log(bad ? `${bad} problems` : `The files are fine: ${files.length} checked`); process.exitCode = bad ? 1 : 0;
