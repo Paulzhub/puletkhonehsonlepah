@@ -1,7 +1,7 @@
 /* Keeps the site's own files on the phone so it opens offline. Wishes are never stored here.
    The site opens from these files at once, whatever the signal. A new version is fetched quietly while it is open and shows on
    the visit after. That only happens when the number below changes, so raise it with every change to the site. */
-const VERSION = 19;
+const VERSION = 20;
 importScripts('js/now.js?' + VERSION);                 // the list of occasions; the number keeps an old copy of the list from being used
 const CACHE = 'puletkhonehsonlepah-' + VERSION, OWN = OCCASIONS.map(o => o.at);
 /* What is kept from the start: the family page and the newest occasion with every script and style their index.html asks for, and these.

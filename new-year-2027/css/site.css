@@ -325,6 +325,15 @@ dialog h2{margin:0;font:400 27px/1.250 var(--title)}dialog ol{padding-left:22px}
 #peek:focus-visible{opacity:1;clip-path:none;pointer-events:auto}
 .loading #still,.free #still,.free #peek,.finale #still,.flat #still,.flat #peek,body:not(.at-home) #still{opacity:0;visibility:hidden}
 @media(prefers-reduced-motion:reduce){#still{display:none}}
+/* The music button above Pause, and YouTube's player, which must stay in view and at least 200 pixels each way */
+#tune{position:absolute;right:0;bottom:58px;width:46px;height:46px;transition:opacity .5s var(--ease),visibility .5s}#tune svg{width:21px;height:21px}
+#tune[aria-pressed=true]{color:#022918;background:linear-gradient(140deg,#f5e5c6,#c4a15b)}
+.flat #tune{bottom:4px}@media(prefers-reduced-motion:reduce){#tune{bottom:4px}}
+.loading #tune,.writing #tune,body:not(.at-home) #tune{opacity:0;visibility:hidden}
+#tune-box{position:absolute;z-index:1;left:0;bottom:4px;width:200px;height:200px;background:#000}#tune-box iframe{display:block;width:200px;height:200px;border:0}
+.loading #tune-box{visibility:hidden}.tuned #hint{display:none}
+@media(orientation:landscape){.free #tune-box{bottom:130px}}
+.tall #slot.tuned{height:212px}
 /* Words over the stars keep a quiet edge of the sky's own colour */
 .intro h1,#sub,#until{text-shadow:0 0 3px var(--bg2),0 0 5px var(--bg2),0 0 8px var(--bg2),0 0 12px var(--bg2)}
 #until{width:fit-content;padding:2px 12px 0;border-radius:14px;background:color-mix(in srgb,var(--bg2) 62%,#0000)}.intro #until{margin-inline:-12px}

@@ -7,6 +7,8 @@ window.SITE = {
   event: 'new-year-2027',
   /* The two years on the loading screen, and the moment the new one begins, by the clock on the phone */
   years: ['2026', '2027'], turns: [2027, 0, 1],
+  /* The song behind the page, played by YouTube's own player (js/music.js). Leave it empty for no music. */
+  music: 'https://youtu.be/E8Jd7lJNmMA',
   /* What people read when they find the golden lantern. Change the words between the quotes. */
   goldenMessage: 'You found it! Whatever 2027 brings, from our youngest to our eldest, you are loved and you belong to this family. Happy New Year from all of us.',
 };

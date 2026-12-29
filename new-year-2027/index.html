@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; frame-src https://www.youtube-nocookie.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <title>Pu Letkhoneh Sonlepahte New Year 2027</title>
 <meta name="description" content="Leave a New Year wish for the Pu Letkhoneh Sonlepah family, and read the ones left for you.">
 <meta name="robots" content="noindex">
@@ -62,6 +62,8 @@ SONLEPAHTE NEW YEAR</p>
   <div id="slot">
     <span id="hint" aria-hidden="true">Tap a lantern, or drag to turn them</span>
     <button type="button" id="peek" class="pill">Come closer and look around</button>
+    <div id="tune-box" hidden></div>
+    <button type="button" id="tune" class="round" aria-label="Play music" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.500V5.500l10-2v12"/><circle cx="6.500" cy="17.500" r="2.500"/><circle cx="16.500" cy="15.500" r="2.500"/></svg></button>
     <button type="button" id="still" class="round" aria-label="Pause the moving scene"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="a" d="M9 6v12M15 6v12"/><path class="b" d="M8.500 5.500v13l10-6.500z"/></svg></button>
   </div>
   <div class="menu">
@@ -241,5 +243,6 @@ SONLEPAHTE NEW YEAR</p>
 <script src="js/lanterns.js" defer></script>
 <script src="js/install.js" defer></script>
 <script src="js/tour.js" defer></script>
+<script src="js/music.js" defer></script>
 </body>
 </html>

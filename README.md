@@ -115,6 +115,16 @@ Keep these for a new occasion too:
 - The offline copy is made after the opening (`shared/js/install.js`). It holds the family page and the newest occasion, with every script and style their `index.html` asks for. A past occasion is kept once it is opened, until the next version.
 - The scene is drawn about 30 times a second behind another page and twice a second while it is paused. If you add something to the scene that moves by itself, without a GSAP tween, add it to `moving` in `shared/js/scene.js`.
 
+## Music
+
+The New Year page has a music button above Pause. It plays the YouTube address in `music` in `new-year-2027/js/config.js`; leave that empty for no music. The code is `new-year-2027/js/music.js`.
+
+- YouTube's rules don't allow its sound to be copied or played without the picture. So its own player shows on the home page, at least 200 pixels each way, with nothing on top of it. The song rests while a wish is written or read and goes on afterwards.
+- It never starts by itself, because phones only allow sound after a tap. Nothing is loaded from YouTube before that, and it needs a connection.
+- The owner of a video can stop it from playing on other sites. Try a new one on the page before publishing.
+- Only this page allows YouTube, in its `Content-Security-Policy` line.
+- Never add a recording to this public repository unless the family made it or has the owner's permission.
+
 ## Files
 
 | File | Controls |

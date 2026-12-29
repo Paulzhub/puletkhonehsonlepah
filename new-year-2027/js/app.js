@@ -101,7 +101,10 @@ const parts = {
 const hooks = {}, TITLE = document.title;
 const run = (k, ...a) => hooks[k]?.forEach(f => f(...a));
 for (const k of ['open', 'settle', 'frame', 'lantern', 'zoomed-out', 'mode', 'ink', 'count', 'secret', 'tilt']) hooks[k] = [];
-const slotRect = () => $('slot').getBoundingClientRect();
+const slotRect = () => {                               // where the cross stands: beside the music player while that is open
+  const r = $('slot').getBoundingClientRect(), t = $('slot').classList.contains('tuned') ? 208 : 0;
+  return t ? new DOMRect(r.left + t, r.top, r.width - t, r.height) : r;
+};
 /* Where the form sits when no animation is moving it, kept inside the screen for the dust */
 function formRest() {
   const p = $('panel'), w = p.offsetWidth, left = (innerWidth - w) / 2, top = Math.max(84, p.offsetTop - el.wish.scrollTop);
@@ -201,7 +204,7 @@ if (window.ResizeObserver) new ResizeObserver(() => scene?.resize(slotRect())).o
 function room() {
   const h = el.home, intro = h.querySelector('.intro'), menu = h.querySelector('.menu');
   const was = h.classList.contains('tall'); h.classList.remove('tall');
-  const c = getComputedStyle(h), side = c.display === 'grid', need = parseFloat(c.paddingTop) + intro.offsetHeight + (side ? parseFloat(c.rowGap) || 0 : 24) + menu.offsetHeight + parseFloat(c.paddingBottom);
+  const c = getComputedStyle(h), side = c.display === 'grid', need = parseFloat(c.paddingTop) + intro.offsetHeight + (side ? parseFloat(c.rowGap) || 0 : $('slot').classList.contains('tuned') ? 222 : 24) + menu.offsetHeight + parseFloat(c.paddingBottom);
   const wide = [...h.querySelectorAll('.menu b')].some(b => b.scrollWidth > b.clientWidth + 1 && b.clientWidth);
   const tall = need > h.clientHeight + 1 || wide;
   h.classList.toggle('tall', tall); body.classList.toggle('tight', tall);

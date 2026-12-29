@@ -74,6 +74,17 @@ const checks = {
     await go(p, 'wishes'); await p.locator('#deck button', { hasText: 'Share' }).first().evaluate(b => b.click()); await p.waitForFunction(() => document.getElementById('pic').open && !document.getElementById('pic-share').disabled, null, { timeout: 20000 }); return p;
   },
   'golden lantern': async s => { const p = await s.open('', { date: BETWEEN }); await p.evaluate(() => App.run('secret')); await p.waitForFunction(() => document.getElementById('gold').open); assert.match(await text(p, '#gold-text'), /every day of the year/); return p; },
+  'music on New Year': async s => {
+    const p = await s.open('', { date: NEW_YEAR }), asked = [], heard = () => p.frames().at(-1).evaluate(() => window.heard.join(' '));
+    await p.context().route(/youtube/, r => { asked.push(r.request()); r.fulfill({ contentType: 'text/html', body: '<script>heard=[];onmessage=e=>heard.push(JSON.parse(e.data).func)</script>' }); });
+    assert.equal(await p.locator('iframe').count(), 0, 'nothing comes from YouTube before the tap');
+    await p.click('#tune'); await until(() => asked.length, 'the player is asked for'); await wait(800);
+    assert.match(asked[0].url(), /^https:\/\/www\.youtube-nocookie\.com\/embed\/[\w-]{11}\?/); assert.match((await asked[0].allHeaders()).referer || '', /^http:\/\/localhost/, 'YouTube is told which site asks, or it refuses to play');
+    const r = await p.locator('#tune-box iframe').boundingBox(); assert(r.width >= 200 && r.height >= 200 && r.x >= 0 && r.y >= 0 && r.x + r.width <= 390 && r.y + r.height <= 844, 'the player is in view');
+    await p.click('#goal'); await wait(500); assert.equal(await heard(), 'pauseVideo', 'it rests behind a message box'); await p.click('#goals .shut'); await wait(500); assert.equal(await heard(), 'pauseVideo playVideo');
+    await go(p, 'wish'); assert.match(await heard(), /pauseVideo$/, 'it rests behind the form'); await go(p, 'home'); await wait(500); assert.match(await heard(), /playVideo$/);
+    await p.click('#tune'); assert.equal(await p.locator('iframe').count(), 0, 'the button stops it'); return p;
+  },
   'computer screen': async s => { const p = await s.open('', { date: BETWEEN, desk: true }); await round(p); return p; },
   'opens offline': async s => {
     const p = await s.open('', { date: BETWEEN, offline: true });
