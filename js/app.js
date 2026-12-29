@@ -115,7 +115,7 @@ function open(name, from) {
   tl?.kill();
   if (from) opener = from;
   if (b === 'wish') el.wish.scrollTop = 0;
-  if (b === 'memories') el.memories.scrollTop = 0;
+  if (b === 'memories') { el.memories.scrollTop = 0; el.memories.querySelectorAll('img[data-src]').forEach(i => { i.src = i.dataset.src; i.removeAttribute('data-src'); }); }   // the pictures load only when they are wanted
   for (const k in el) { el[k].inert = k !== b; if (k !== a && k !== b) gsap.set(el[k], { visibility: 'hidden' }); }
   tl = gsap.timeline({ onComplete: () => reduced() ? setTimeout(settle, 60, name) : settle(name) });   // with no motion, wait for the page to show
   if (scene) {
@@ -150,6 +150,7 @@ function settle(name) {
   if (name === 'home') focusOn(haven());
   if (name === 'lanterns' || name === 'memories') focusOn(haven());
   if (name === 'wish' && scene) scene.garland(formRest());
+  if (scene) scene.light = name !== 'home';
   run('settle', name);
 }
 const fromHash = () => { const h = location.hash.slice(1); return h in el ? h : 'home'; };
@@ -246,12 +247,18 @@ async function start() {
   await Promise.all([fonts, three]); bump(.2);
   scene?.resize(slotRect());
   await wait(Math.max(0, (reduced() ? 700 : 2200) - (performance.now() - started)));
-  let odd = false;
+  /* Drawing uses battery, so it is done only as often as it shows: about 30 times a second behind another page, and twice a second
+     while the scene is resting (paused, or reduced motion). Any touch, key, tween or moving thing brings it back to full speed at once. */
+  let owed = 0, stirred = performance.now();
+  const stir = () => { stirred = performance.now(); };
+  for (const x of ['pointerdown', 'pointermove', 'touchmove', 'wheel', 'keydown', 'input', 'resize']) addEventListener(x, stir, { capture: true, passive: true });
+  const asleep = () => ready && resting() && !scene.moving && performance.now() - stirred > 4000 && !gsap.globalTimeline.getChildren().some(t => t.isActive());
   gsap.ticker.add((t, ms) => {
     run('frame', t);
     if (!scene || document.hidden) return;
-    if (scene.light && (odd = !odd)) return;
-    scene.render(ms / 1000 * (scene.light ? 2 : 1));
+    owed += ms;
+    if (owed < ((scene.idle = asleep()) ? 500 : scene.light ? 30 : 0)) return;
+    scene.render(owed / 1000); owed = 0;
   });
 
   const first = fromHash(), o = gsap.timeline();
