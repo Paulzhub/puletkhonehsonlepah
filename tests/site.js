@@ -7,6 +7,7 @@ const NEW = 'easter-2031', tool = (...a) => execFileSync('node', [path.join(COPY
 const edit = (f, a, b) => { const p = path.join(COPY, f), s = fs.readFileSync(p, 'utf8'); assert(s.includes(a), f + ' has ' + a); fs.writeFileSync(p, s.replace(a, b)); };
 const BETWEEN = '2027-02-10T10:00+05:30', NEW_YEAR = '2026-12-31T10:00+05:30', EASTER = '2031-04-13T10:00+05:30', LATER = '2031-05-10T10:00+05:30';
 const go = async (p, name) => { await p.evaluate(n => App.open(n), name); await p.waitForFunction(n => App.view === n && !document.getElementById(n).inert, name); await wait(1800); };
+const until = async (yes, what) => { for (const end = Date.now() + 60000; !await yes(); await wait(300)) assert(Date.now() < end, 'waited in vain: ' + what); };
 const text = (p, s) => p.locator(s).first().textContent();
 
 /* Leave a wish, read it, find it, love another, and delete it again */
@@ -40,7 +41,7 @@ const checks = {
     [`family page, ${look}`, async s => { const p = await s.open('', { date: BETWEEN, look }); assert.equal(new URL(p.url()).pathname, '/puletkhonehsonlepah/'); await round(p); await wishes(p, { one: 'message', event: 'family-2027' }); return p; }],
     [`New Year, ${look}`, async s => { const p = await s.open('', { date: NEW_YEAR, look }); assert(p.url().endsWith('/new-year-2027/'), 'the home page opens the occasion'); await round(p); await wishes(p, { one: 'wish', event: 'new-year-2027' }); return p; }],
     [`Christmas memory, ${look}`, async s => { const p = await s.open('christmas-2026/', { date: BETWEEN, look }); assert(await p.evaluate(() => !!App.scene)); await go(p, 'wishes'); assert((await text(p, '#deck')).includes('Thinking of you')); return p; }],
-    [`new occasion, ${look}`, async s => { const p = await s.open('', { date: EASTER, look }); assert(p.url().endsWith(`/${NEW}/`), 'the home page opens the occasion'); assert.match(await text(p, '#goal-n'), /7 of 9 wishes/); await round(p); await wishes(p, { one: 'wish', event: NEW }); return p; }],
+    [`new occasion, ${look}`, async s => { const p = await s.open('', { date: EASTER, look }); assert(p.url().endsWith(`/${NEW}/`), 'the home page opens the occasion'); await until(async () => /7 of 9 wishes/.test(await text(p, '#goal-n')), 'the shared goal counts'); await round(p); await wishes(p, { one: 'wish', event: NEW }); return p; }],
   ])),
   'memories follow the list': async s => {
     const p = await s.open('', { date: LATER });
@@ -65,12 +66,20 @@ const checks = {
   'computer screen': async s => { const p = await s.open('', { date: BETWEEN, desk: true }); await round(p); return p; },
   'opens offline': async s => {
     const p = await s.open('', { date: BETWEEN, offline: true });
-    await p.waitForFunction(async () => (await navigator.serviceWorker.getRegistration())?.active && navigator.serviceWorker.controller, null, { timeout: 60000, polling: 500 });
+    await until(() => p.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.active?.state === 'activated' && !!navigator.serviceWorker.controller), 'the offline copy is made');
     const kept = await p.evaluate(async () => (await (await caches.open((await caches.keys())[0])).keys()).map(r => new URL(r.url).pathname.replace('/puletkhonehsonlepah/', '')));
     for (const f of ['', 'js/now.js', 'shared/js/scene.js', 'shared/css/site.css', 'vendor/three.min.js', NEW + '/', NEW + '/js/config.js']) assert(kept.includes(f), 'kept: ' + (f || 'the home page'));
     assert(!kept.some(f => f.startsWith('christmas-2026/')), 'past occasions are not downloaded unasked');
     await p.context().setOffline(true); await p.reload(); await s.ready(p); assert(await p.evaluate(() => !!App.scene));
     await p.goto(s.base + NEW + '/'); await s.ready(p); assert(await p.evaluate(() => !!App.scene), 'the newest occasion opens offline'); p.errors = []; return p;
+  },
+  'the scene is really drawn': async s => {
+    const p = await s.open('', { date: BETWEEN, draw: true });
+    const colours = await p.evaluate(() => {
+      App.scene.render(.016); const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 78; c.height = 169; g.drawImage(document.getElementById('gl'), 0, 0, 78, 169);
+      const d = g.getImageData(0, 0, 78, 169).data, all = new Set(); for (let i = 0; i < d.length; i += 4) all.add(d[i] >> 3 << 10 | d[i + 1] >> 3 << 5 | d[i + 2] >> 3); return all.size;
+    });
+    assert(colours > 100, `the picture has ${colours} colours`); return p;
   },
   'an occasion that is over, with its own copy': async s => {
     tool('freeze.js', NEW); fs.rmSync(path.join(COPY, 'shared'), { recursive: true });   // it must not need shared/ any more
@@ -83,13 +92,13 @@ const checks = {
   tool('new-occasion.js', NEW, 'Easter 2031', '2031-04-13');
   for (const f of ['cover.jpg', 'share.jpg']) fs.copyFileSync(path.join(COPY, 'new-year-2027', f), path.join(COPY, NEW, f));
   edit('js/now.js', 'OCCASIONS = [\n', `OCCASIONS = [\n  { at: '${NEW}/', name: 'Easter 2031', from: '2031-04-01', day: '2031-04-13' },\n`);
-  const s = await require('./phone')(COPY), names = Object.keys(checks).filter(n => !process.argv[2] || n.includes(process.argv[2])), LAST = 'an occasion that is over, with its own copy'; let bad = 0;
+  const s = await require('./phone')(COPY), names = Object.keys(checks).filter(n => !process.argv[2] || n.includes(process.argv[2])), LAST = ['the scene is really drawn', 'an occasion that is over, with its own copy']; let bad = 0;
   const run = async name => {
     let p; try { p = await checks[name](s); assert.deepEqual(p.errors, []); console.log('ok  ', name); } catch (e) { bad++; console.log('FAIL', name, '\n    ', (e.message || String(e)).split('\n').slice(0, 14).join('\n     ')); }
     await p?.context().close();
   };
-  const list = names.filter(n => n !== LAST);          // several at a time; the last one changes the copy, so it waits for the others
+  const list = names.filter(n => !LAST.includes(n));   // several at a time; drawing needs the whole computer, and the last one changes the copy, so they wait for the others
   await Promise.all(Array.from({ length: Math.max(1, Math.min(4, os.availableParallelism())) }, async () => { while (list.length) await run(list.shift()); }));
-  if (names.includes(LAST)) await run(LAST);
+  for (const n of LAST) if (names.includes(n)) await run(n);
   await s.close(); fs.rmSync(COPY, { recursive: true }); console.log(bad ? `${bad} failed` : 'Everything passed'); process.exit(bad ? 1 : 0);
 })();
