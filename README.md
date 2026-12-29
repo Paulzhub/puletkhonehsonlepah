@@ -117,13 +117,12 @@ Keep these for a new occasion too:
 
 ## Music
 
-The New Year page has a music button above Pause. It plays the YouTube address in `music` in `new-year-2027/js/config.js`; leave that empty for no music. The code is `new-year-2027/js/music.js`.
+The music button at the top of the New Year page plays the sound file named in `music` in `new-year-2027/js/config.js`, kept in that folder. The code is in `new-year-2027/js/touch.js`. The same button turns the chimes and the sound of the fireworks on and off.
 
-- YouTube's rules don't allow its sound to be copied or played without the picture. So its own player shows on the home page, at least 200 pixels each way, with nothing on top of it. The song rests while a wish is written or read and goes on afterwards.
-- It never starts by itself, because phones only allow sound after a tap. Nothing is loaded from YouTube before that, and it needs a connection.
-- The owner of a video can stop it from playing on other sites. Try a new one on the page before publishing.
-- Only this page allows YouTube, in its `Content-Security-Policy` line.
-- Never add a recording to this public repository unless the family made it or has the owner's permission.
+- The song starts as someone enters. Most phones allow no sound before a tap, so there it starts at the first tap anywhere. If someone turns it off, it stays off on their next visits.
+- It stops while the phone is locked or another app is open, and it needs a connection.
+- Keep the file small, about 1 MB a minute or less: every visitor who hears it downloads it.
+- Never add a recording to this public repository unless the family made it or has the owner's permission. Don't take the sound out of a YouTube video or hide its player: YouTube's rules forbid both.
 
 ## Files
 

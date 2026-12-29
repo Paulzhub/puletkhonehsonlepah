@@ -75,15 +75,17 @@ const checks = {
   },
   'golden lantern': async s => { const p = await s.open('', { date: BETWEEN }); await p.evaluate(() => App.run('secret')); await p.waitForFunction(() => document.getElementById('gold').open); assert.match(await text(p, '#gold-text'), /every day of the year/); return p; },
   'music on New Year': async s => {
-    const p = await s.open('', { date: NEW_YEAR }), asked = [], heard = () => p.frames().at(-1).evaluate(() => window.heard.join(' '));
-    await p.context().route(/youtube/, r => { asked.push(r.request()); r.fulfill({ contentType: 'text/html', body: '<script>heard=[];onmessage=e=>heard.push(JSON.parse(e.data).func)</script>' }); });
-    assert.equal(await p.locator('iframe').count(), 0, 'nothing comes from YouTube before the tap');
-    await p.click('#tune'); await until(() => asked.length, 'the player is asked for'); await wait(800);
-    assert.match(asked[0].url(), /^https:\/\/www\.youtube-nocookie\.com\/embed\/[\w-]{11}\?/); assert.match((await asked[0].allHeaders()).referer || '', /^http:\/\/localhost/, 'YouTube is told which site asks, or it refuses to play');
-    const r = await p.locator('#tune-box iframe').boundingBox(); assert(r.width >= 200 && r.height >= 200 && r.x >= 0 && r.y >= 0 && r.x + r.width <= 390 && r.y + r.height <= 844, 'the player is in view');
-    await p.click('#goal'); await wait(500); assert.equal(await heard(), 'pauseVideo', 'it rests behind a message box'); await p.click('#goals .shut'); await wait(500); assert.equal(await heard(), 'pauseVideo playVideo');
-    await go(p, 'wish'); assert.match(await heard(), /pauseVideo$/, 'it rests behind the form'); await go(p, 'home'); await wait(500); assert.match(await heard(), /playVideo$/);
-    await p.click('#tune'); assert.equal(await p.locator('iframe').count(), 0, 'the button stops it'); return p;
+    const wav = Buffer.alloc(44 + 16000); wav.write('RIFF'); wav.writeUInt32LE(16036, 4); wav.write('WAVEfmt ', 8); [16, 0x10001, 8000, 8000, 0x80001].forEach((n, i) => wav.writeUInt32LE(n, 16 + i * 4)); wav.write('data', 36); wav.writeUInt32LE(16000, 40); wav.fill(128, 44);
+    fs.writeFileSync(path.join(COPY, 'new-year-2027/test-song.wav'), wav);
+    const f = path.join(COPY, 'new-year-2027/js/config.js'), was = fs.readFileSync(f, 'utf8'), pressed = p => p.getAttribute('#sound', 'aria-pressed');
+    const setup = c => c.route(/new-year-2027\/js\/config\.js/, r => r.fulfill({ contentType: 'text/javascript', body: was.replace(/music: '.*?'/, "music: 'test-song.wav'") }));
+    const p = await s.open('', { date: NEW_YEAR, setup });
+    assert.equal(await p.locator('#sound').count(), 1); if (await pressed(p) === 'false') await p.click('#sub'); await until(async () => await pressed(p) === 'true', 'the song starts at the first tap');
+    assert.equal(await p.getAttribute('#sound', 'aria-label'), 'Stop music');
+    await go(p, 'wishes'); assert.equal(await pressed(p), 'true', 'it plays on behind the other pages'); await go(p, 'home');
+    await p.click('#sound'); assert.equal(await pressed(p), 'false', 'the button stops it'); await p.click('#sub'); await wait(600); assert.equal(await pressed(p), 'false', 'and another tap does not start it');
+    await p.reload(); await s.ready(p); await p.click('#sub'); await wait(600); assert.equal(await pressed(p), 'false', 'it stays off on the next visit');
+    await p.click('#sound'); await until(async () => await pressed(p) === 'true', 'the button starts it'); return p;
   },
   'computer screen': async s => { const p = await s.open('', { date: BETWEEN, desk: true }); await round(p); return p; },
   'opens offline': async s => {

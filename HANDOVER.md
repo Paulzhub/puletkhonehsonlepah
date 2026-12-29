@@ -158,7 +158,7 @@ The old site keeps working with the new script and its wishes still go to Christ
 - Slow phones drop the costly effects by themselves.
 
 ### Music
-- A music button on the New Year page plays a song through YouTube's own small player, which stays in view. It rests while wishes are written or read (`new-year-2027/js/music.js`; README, "Music").
+- A song on the New Year page that starts as someone enters, or at the first tap where the phone blocks sound. One button at the top turns all sound on and off (`music` in `new-year-2027/js/config.js`; README, "Music").
 
 ### Writing and finding wishes
 - The walkthrough appears once for each occasion, shows tilt and fireworks, and ends on leaving a wish.
@@ -198,7 +198,7 @@ Newest first. Each entry says what changed and what another site must do to have
 
 | Version | Date | Change | Also needed on another site |
 | --- | --- | --- | --- |
-| 20 | 29 December 2026 | Music button on the New Year page, through YouTube's player | The group's own song in `music` in `new-year-2027/js/config.js`, or empty for none |
+| 20 | 29 December 2026 | Music on the New Year page ([20](https://github.com/Paulzhub/puletkhonehsonlepah/pull/20)) | The group's own sound file, which it made or may use, or empty for none |
 | 19 | 29 December 2026 | App icon and loading colour follow the occasion ([18](https://github.com/Paulzhub/puletkhonehsonlepah/pull/18)) | Own icons for each occasion; `main` as the default branch |
 | 18 | 29 December 2026 | New Year's app icon in evergreen ([17](https://github.com/Paulzhub/puletkhonehsonlepah/pull/17)) | Icon names never used there before |
 | 17 | 29 December 2026 | `shared/`, one list of occasions, tools and tests ([16](https://github.com/Paulzhub/puletkhonehsonlepah/pull/16)) | Names in `tools/` and `tests/` |

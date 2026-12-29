@@ -28,6 +28,7 @@ self.addEventListener('fetch', e => {
   const u = new URL(e.request.url), home = self.registration.scope;
   if (e.request.method !== 'GET' || u.origin !== location.origin || !u.href.startsWith(home)) return;
   if (u.pathname.endsWith('/manifest.webmanifest')) return;   // the app icon and loading colour change with the occasion, so always ask for the latest
+  if (e.request.headers.has('range')) return;           // the song: phones ask for it in pieces, which a kept copy can't give
   let key = e.request;
   if (e.request.mode === 'navigate') {
     const at = (u.origin + u.pathname).slice(home.length).replace(/index\.html$/, '');
