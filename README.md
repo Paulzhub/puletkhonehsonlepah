@@ -13,11 +13,14 @@ Run `python3 -m http.server` in this folder and open `http://localhost:8000`. It
 GitHub Pages cannot store anything, so wishes go to a private Google Sheet through a small script, `google-sheet/Code.gs`.
 
 - Messages from the family page go to the tab **Family 2027** (`event` in `js/config.js`).
-- Every occasion has its own tab. The site sends the occasion's name with every request (`event` in its own `js/config.js`), and the script makes the tab when the first wish arrives: `new-year-2027` becomes **New Year 2027**. No change to the sheet is needed for a new occasion.
-- The name must look like `words-with-dashes-2027`. At most two new tabs are made in a day.
+- Every occasion has its own tab. The site sends the occasion's name with every request (`event` in its own `js/config.js`), and the script makes the tab when the first wish arrives: `new-year-2027` becomes **New Year 2027**. The occasion must be listed in the tab **Occasions**.
+- The tab **Occasions** says what the script accepts. Each row has the occasion's name (`words-with-dashes-2027`), its last day (new wishes stop when that day ends in India, empty means no end) and a tick for taking wishes. Changes there work within about a minute, with no new version of the script.
+- **To pause new wishes and hearts**, untick the occasion in that tab. Everything already there can still be read.
+- At most 30 wishes a minute and 150 an hour are taken, over all occasions together.
+- What counts as a phone number, email address or link is written twice, in `google-sheet/Code.gs` and in `js/wishes.js`. Keep them the same.
 - Don't rename the tabs: the script finds them by name.
 - To remove a wish, delete its row. It leaves the site within about a minute. People can delete their own wish from the phone that sent it.
-- After changing the script, use **Deploy > Manage deployments > Edit > New version**, so the address stays the same.
+- After changing the script, run `setup` once, then use **Deploy > Manage deployments > Edit > New version**, so the address stays the same.
 
 ## Adding a new occasion
 
@@ -27,7 +30,8 @@ The family page is never changed for an occasion. Each occasion lives in its own
 2. Change it for the occasion: `event` and the words in `js/config.js`, the texts in `index.html`, `js/goals.js`, `js/card.js` and `js/ink.js`, the line shown once it is a memory, the scene and the opening. Keep the walkthrough: a new `event` shows it once to everyone again, so check that the words in `js/tour.js` fit the new scene. No candle button.
 3. Add it to the list in `js/now.js` with the date it may first show and its day. It ends by itself after 2 days. Add `days` only when an occasion should last longer or shorter.
 4. Add a picture and a link for it at the top of Memories in the home page's `index.html`, and add the folder to `OWN` and its files to `FILES` in `sw.js`. The home page only shows once the occasion is over, so the link never appears early.
-5. Raise the number in the cache name in `sw.js`.
+5. In the Google Sheet, add a row for it to the tab **Occasions**, with the same last day as in `js/now.js`. Without it the page says wishes are not open yet.
+6. Raise the number in the cache name in `sw.js`.
 
 ### The link preview
 

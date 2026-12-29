@@ -202,8 +202,9 @@ async function love(id, b) {
   }
   if (busyNow) return;                                 // the call already on its way sends the latest choice when it returns
   try {
-    while (want.has(id) && want.get(id) !== Store.loved(id)) {
-      const n = await Store.heart(id, want.get(id)), w = find(id); if (w) w.hearts = n;
+    for (let sent = Store.loved(id); want.get(id) !== sent;) {   // goes by what was sent, as a phone may refuse to keep it
+      sent = want.get(id);
+      const n = await Store.heart(id, sent), w = find(id); if (w) w.hearts = n;
     }
   } catch (e) { App.cheer(e.why === 'gone' ? 'That wish was taken down' : 'Your heart was not sent', e.why === 'gone' ? '' : navigator.onLine ? 'Please try again in a minute' : 'You are offline', 3500); }
   want.delete(id); heartsAt = performance.now(); paintHearts();
