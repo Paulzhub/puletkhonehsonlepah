@@ -34,7 +34,7 @@ GitHub Pages cannot store anything, so wishes go to a private Google Sheet throu
 - `js/` and `css/` at the top hold what is only the family page's: its words, its colours and the list of occasions.
 - Each occasion has a folder with only its own words, colours, pictures and effects.
 - An occasion that is over gets its own copy of `shared/`, so later changes never alter a memory. `new-year-2027/` and `christmas-2026/` were made before `shared/` and have always had a full copy.
-- Memories use `vendor/`, `fonts/`, `icons/` and `js/now.js` from the site itself. Never overwrite a library or a font. Add a new version under a new name. New app icons need new names too, in `manifest.webmanifest`, `sw.js` and every `index.html`, because phones that have the app only look for a new icon when its address changes.
+- Memories use `vendor/`, `fonts/`, `icons/` and `js/now.js` from the site itself. Never overwrite a library or a font. Add a new version under a new name. New app icons need new names too, because phones that have the app only look for a new icon when its address changes.
 - Don't move `index.html`, `sw.js`, `manifest.webmanifest` or an occasion's folder. Links people have shared and installed apps use those addresses.
 
 ## Adding a new occasion
@@ -43,8 +43,9 @@ GitHub Pages cannot store anything, so wishes go to a private Google Sheet throu
 2. Change it for the occasion: the words in `js/config.js` and `index.html`, and the colours in `css/look.css` and `js/look.js`. Anything special goes in its own scripts, added to its `index.html`. For an opening with numbers, a countdown or a finale, copy from `js/opening.js` and `js/goals.js` in `new-year-2027/` (see `App.party` in `shared/js/goals.js` and the opening in `shared/js/app.js`). A new `event` shows the walkthrough once to everyone again, so check that its words in `shared/js/tour.js` fit. No candle button.
 3. Add two pictures to the folder: `cover.jpg` (860 x 740) for Memories and `share.jpg` (1200 x 630) for the link preview.
 4. Add it to the top of the list in `js/now.js` with its name, the date it may first show and its day. It ends by itself after 2 days. Add `days` only when an occasion should last longer or shorter. Memories, the offline copy and the link preview all follow this list.
-5. In the Google Sheet, add a row for it to the tab **Occasions**, with the same last day as in `js/now.js`. Without it the page says wishes are not open yet.
-6. Raise `VERSION` in `sw.js`. Do this with every change to the site, however small: phones keep the version they have until it changes.
+5. Run `node tools/icons.js easter-2027`. It draws the app icons from the occasion's own scene. The `theme-color` line in its `index.html` is the colour behind the icon while the app opens.
+6. In the Google Sheet, add a row for it to the tab **Occasions**, with the same last day as in `js/now.js`. Without it the page says wishes are not open yet.
+7. Raise `VERSION` in `sw.js`. Do this with every change to the site, however small: phones keep the version they have until it changes.
 
 When it is over, run `node tools/freeze.js easter-2027` before the next change to `shared/`, and raise `VERSION`.
 
@@ -65,6 +66,13 @@ The preview an app like WhatsApp shows for the site's address follows the occasi
 - `main` must be the repository's default branch, or the nightly run does not happen.
 - GitHub stops nightly runs after 60 days without any change to the repository. Turn it on again under **Actions > Link preview**.
 - Previews already sent in a chat don't change, and apps may keep an old one for a while.
+
+### The app icon and loading screen
+
+The same job switches the installed app's icon and loading colour (`manifest.webmanifest`) to those of the page that is on: the occasion's, or the family page's between occasions. They come from the `rel="icon"` and `theme-color` lines of that page's `index.html`.
+
+- The phone decides when to show it. Chrome on Android may first ask the person, under **Review app update** in its menu.
+- An iPhone keeps the icon it was added with. To change it, remove the app and add it again.
 
 To see a change of page before its day, move the clock of a test browser.
 
@@ -122,6 +130,7 @@ Keep these for a new occasion too:
 | `shared/js/install.js`, `sw.js` | installing to a phone, and opening offline |
 | `new-year-2027/` | New Year 2027, with its own opening (`js/opening.js`), goals, countdown and fireworks (`js/goals.js`) |
 | `christmas-2026/` | Christmas 2026, kept as a memory |
+| `tools/icons.js` | drawing the app icons of an occasion or the family page |
 | `tools/new-occasion.js`, `tools/freeze.js` | making an occasion's folder, and giving it its own copy when it is over |
 | `tools/preview.js`, `tools/family-preview.html` | the link preview, and its words between occasions |
 | `tests/` | the checks |

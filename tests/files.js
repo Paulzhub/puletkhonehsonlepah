@@ -28,6 +28,12 @@ for (const o of site.OCCASIONS) {
   ok(picture.startsWith(SITE + o.at) && has(picture.slice(SITE.length)), `${o.at}index.html: the picture of the link preview should be in its own folder`);
 }
 
+/* Every page has all its app icons. The app's own (manifest.webmanifest) follow the page that is on: see tools/preview.js */
+for (const at of ['', ...site.OCCASIONS.map(o => o.at)]) {
+  const icon = has(at + 'index.html') && read(at + 'index.html').match(/rel="icon" href="(?:\.\.\/)?icons\/([a-z0-9-]+)-192\.png"/)?.[1];
+  for (const size of ['192', '512', 'maskable-512', 'apple-touch']) ok(icon && has(`icons/${icon}-${size}.png`), `${at || 'the family page'} needs icons/${icon || '...'}-${size}.png: run node tools/icons.js`);
+}
+
 /* The rule for phone numbers and links is the same in the script of the sheet and on the pages that take wishes */
 const rule = f => { const s = read(f), i = s.indexOf('const DIGIT'); return s.slice(i, s.indexOf('\n', s.indexOf('function contact', i))); };
 for (const f of files.filter(f => f.endsWith('js/wishes.js') && !f.startsWith('christmas-2026/') && read(f).includes('const DIGIT'))) if (!/^[a-z-]+-\d{4}\/shared/.test(f)) ok(rule(f) === rule('google-sheet/Code.gs'), `${f}: contact details are checked differently in google-sheet/Code.gs`);

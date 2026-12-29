@@ -37,6 +37,17 @@ async function round(p) {
 const memories = async p => { await go(p, 'memories'); await wait(500); return p.$$eval('#memories .mem', a => a.map(x => [x.getAttribute('href'), x.querySelector('b').textContent, x.querySelector('small').textContent, x.querySelector('img').naturalWidth > 0])); };
 
 const checks = {
+  'the app icon follows the occasion': async s => {
+    const app = date => { tool('preview.js', date); const m = JSON.parse(fs.readFileSync(path.join(COPY, 'manifest.webmanifest'), 'utf8')); return [m.icons.map(i => i.src.replace('icons/', '')).join(' '), m.background_color, m.theme_color]; };
+    const is = (name, colour) => [`${name}-192.png ${name}-512.png ${name}-maskable-512.png`, colour, colour];
+    assert.deepEqual(app('2027-01-02T23:59+05:30'), is('evergreen', '#030e08'), 'New Year, to its last minute');
+    assert.deepEqual(app('2027-01-03T00:01+05:30'), is('family', '#150a17'), 'the family page after it');
+    assert.deepEqual(app(EASTER), is(NEW, '#150a17'), 'an occasion made with the tool');
+    /* a phone that keeps the site offline still gets the change */
+    const p = await s.open('', { date: BETWEEN, offline: true }), ask = () => p.evaluate(async () => (await (await fetch('manifest.webmanifest')).json()).icons[0].src);
+    await until(() => p.evaluate(() => !!navigator.serviceWorker.controller), 'the offline copy is made');
+    assert.equal(await ask(), `icons/${NEW}-192.png`); app(BETWEEN); assert.equal(await ask(), 'icons/family-192.png'); return p;
+  },
   ...Object.fromEntries(['dark', 'light', 'still'].flatMap(look => [
     [`family page, ${look}`, async s => { const p = await s.open('', { date: BETWEEN, look }); assert.equal(new URL(p.url()).pathname, '/puletkhonehsonlepah/'); await round(p); await wishes(p, { one: 'message', event: 'family-2027' }); return p; }],
     [`New Year, ${look}`, async s => { const p = await s.open('', { date: NEW_YEAR, look }); assert(p.url().endsWith('/new-year-2027/'), 'the home page opens the occasion'); await round(p); await wishes(p, { one: 'wish', event: 'new-year-2027' }); return p; }],
@@ -91,6 +102,7 @@ const checks = {
 (async () => {
   tool('new-occasion.js', NEW, 'Easter 2031', '2031-04-13');
   for (const f of ['cover.jpg', 'share.jpg']) fs.copyFileSync(path.join(COPY, 'new-year-2027', f), path.join(COPY, NEW, f));
+  for (const f of ['192', '512', 'maskable-512', 'apple-touch']) fs.copyFileSync(path.join(COPY, `icons/family-${f}.png`), path.join(COPY, `icons/${NEW}-${f}.png`));
   edit('js/now.js', 'OCCASIONS = [\n', `OCCASIONS = [\n  { at: '${NEW}/', name: 'Easter 2031', from: '2031-04-01', day: '2031-04-13' },\n`);
   const s = await require('./phone')(COPY), names = Object.keys(checks).filter(n => !process.argv[2] || n.includes(process.argv[2])), LAST = ['the scene is really drawn', 'an occasion that is over, with its own copy']; let bad = 0;
   const run = async name => {
