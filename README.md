@@ -18,9 +18,15 @@ GitHub Pages cannot store anything, so wishes go to a private Google Sheet throu
 - **To pause new wishes and hearts**, untick the occasion in that tab. Everything already there can still be read.
 - At most 30 wishes a minute and 150 an hour are taken, over all occasions together.
 - What counts as a phone number, email address or link is written twice, in `google-sheet/Code.gs` and in `js/wishes.js`. Keep them the same.
-- Don't rename the tabs: the script finds them by name.
+- The script remembers each tab, so it still finds one that was renamed. If a tab that was in use is deleted, the script answers with an error instead of an empty list. The site then says the wishes did not load, and phones keep the copies they have. Bring the tab back with **File > Version history** in the sheet. Only if it was deleted on purpose, run `forgetDeletedTabs` once in the script editor.
 - To remove a wish, delete its row. It leaves the site within about a minute. People can delete their own wish from the phone that sent it.
 - After changing the script, run `setup` once, then use **Deploy > Manage deployments > Edit > New version**, so the address stays the same.
+
+## Backups, and moving to another sheet
+
+- The sheet is the only full copy of the wishes. After each occasion, download it with **File > Download > Microsoft Excel** and keep the file private: the Key column lets anyone delete wishes. Never put wishes in this repository, which is public and keeps its history.
+- When filling a new sheet from a copy, keep every column. Without ID and Key, people can no longer delete their own wishes.
+- Fill the new sheet and deploy its script first. Only then put the script's new address in `js/config.js` of the home page and of **every** occasion's folder. A phone that reaches an empty sheet replaces its saved copy with an empty one.
 
 ## Adding a new occasion
 
