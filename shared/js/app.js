@@ -1,7 +1,8 @@
 /* Loading, themes and moving between the pages: home, the wish form, the wishes, the lanterns and the memories. */
 {
+const LOOK = window.LOOK;                            // the colours of this page, from its own js/look.js
 const $ = id => document.getElementById(id);
-const root = document.documentElement, body = document.body;
+const root = document.documentElement, body = document.body, over = root.classList.contains('memory');   // over: this occasion has ended, see js/now.js
 const still = matchMedia('(prefers-reduced-motion:reduce)');
 const reduced = () => still.matches;
 let paused = false; try { paused = localStorage.getItem('puletkhonehsonlepah-still') === '1'; } catch (e) {}
@@ -17,7 +18,7 @@ function paintTheme(smooth) {
   const n = isNight();
   root.classList.toggle('night', n);
   $('theme').setAttribute('aria-label', n ? 'Switch to light theme' : 'Switch to dark theme');
-  document.querySelector('meta[name=theme-color]').content = n ? '#150a17' : '#eaddd9';
+  document.querySelector('meta[name=theme-color]').content = LOOK.bar[n ? 0 : 1];
   if (scene) gsap.to(scene.U.uNight, { value: n ? 1 : 0, duration: smooth ? D(.8) : 0 });
 }
 $('theme').onclick = async () => {
@@ -38,7 +39,7 @@ $('theme').onclick = async () => {
     else if (document.startViewTransition) await document.startViewTransition(apply).finished;
     else {
       const w = document.createElement('div');
-      w.id = 'wipe'; w.style.background = next === 'dark' ? '#1f1022' : '#f3e8e3';
+      w.id = 'wipe'; w.style.background = LOOK.wipe[next === 'dark' ? 0 : 1];
       body.append(w);
       await w.animate({ opacity: [0, 1] }, { duration: 450, easing: 'ease-in-out' }).finished;
       apply();
@@ -92,7 +93,7 @@ paintStill();
 let view = 'home', tl = null, opener = null, ready = false;
 const el = { home: $('home'), wish: $('wish'), wishes: $('wishes'), lanterns: $('lanterns'), memories: $('memories') };
 const parts = {
-  home: () => [...document.querySelectorAll('.intro,.go')],
+  home: () => [...document.querySelectorAll('.intro,.goal,.go')],
   wish: () => [$('panel')],
   wishes: () => [$('find'), $('tell'), $('deck'), $('empty'), $('deckbar')],
   lanterns: () => [$('lan-top'), $('lan-bar')],
@@ -153,7 +154,7 @@ function settle(name) {
   if (scene) scene.light = name !== 'home';
   run('settle', name);
 }
-const fromHash = () => { const h = location.hash.slice(1); return h in el ? h : 'home'; };
+const fromHash = () => { const h = location.hash.slice(1); return h in el && !(over && (h === 'wish' || h === 'memories')) ? h : 'home'; };
 addEventListener('hashchange', () => { if (ready) open(fromHash()); });
 
 document.querySelectorAll('.go').forEach(b => {
@@ -228,10 +229,36 @@ const threeReady = new Promise(r => {
   if (window.THREE) return r();
   $('three-js').addEventListener('load', r); $('three-js').addEventListener('error', r);
 });
+/* An occasion can have an opening of its own: add its js/opening.js (see new-year-2027/), `years` in js/config.js, `data-opening` on <html> and the Skip button.
+   Gold dust gathers into 2026 with paper lanterns behind it, and its last figure turns to 7. Then the year rises away
+   and the lanterns float up to their places as light comes up behind the cross.
+   Returns a timeline whose "leave" is the moment the page may arrive. */
+function turning() {
+  const n = scene.years(), o = n.opening, N = n.U, S = scene.U, t = gsap.timeline({ paused: true }), slow = 'sine.inOut';
+  const to = (u, value, duration, at, ease = slow) => t.to(u, { value, duration, ease }, at);
+  t.end = () => n.remove();
+  S.uNight.value = 1; S.uTree.value = 0;
+  o.k = 1; S.uBack.value = .38;
+  if (reduced()) {                                     // the new year and its lanterns, held still
+    N.uClock.value = 9; N.uTurn.value = 1; S.uLit.value = 1;
+    to(S.uShow, 1, .01, 0); t.addLabel('leave', 2.4); t.call(t.end, null, 2.4); to(S.uTree, 1, .01, 2.4);
+    return t;
+  }
+  S.uPaper.value = 0;
+  to(S.uShow, 1, 1.2, 0); t.fromTo(N.uClock, { value: 0 }, { value: 2.6, duration: 2.6, ease: 'none' }, .1);
+  to(S.uPaper, 1, 2, 2); t.fromTo(o, { up: 0 }, { up: 1, duration: 9.2, ease: 'none' }, 0);
+  to(N.uTurn, 1, 1.5, 2.9); to(N.uGlow, 1, .8, 3.7); to(N.uGlow, 0, 1.2, 4.6);
+  t.addLabel('leave', 5.6);
+  t.fromTo(N.uGone, { value: 0 }, { value: 2.6, duration: 2.6, ease: 'none' }, 5.6); to(S.uBack, 0, 1.6, 5.6);
+  t.to(o, { k: 0, duration: 3.6, ease: 'none' }, 5.8); to(S.uTree, 1, 2.2, 6); to(S.uLit, 1, 2.6, 6.4);
+  return t;
+}
+
 async function start() {
   paintTheme(); bump(.15);
   gsap.from('.word', { opacity: 0, y: 14, duration: D(1), ease: OUT });
   const fonts = Promise.race([Promise.all(['400 40px Marcellus', '400 17px Hind', '500 17px Hind', '600 17px Hind'].map(f => document.fonts.load(f))), wait(4000)]).catch(() => {}).then(() => bump(.2));
+  let show = null;
   const three = Promise.race([threeReady, wait(15000)]).then(async () => {
     bump(.25);
     await wait(60);
@@ -246,7 +273,8 @@ async function start() {
   });
   await Promise.all([fonts, three]); bump(.2);
   scene?.resize(slotRect());
-  await wait(Math.max(0, (reduced() ? 700 : 2200) - (performance.now() - started)));
+  if (scene && window.makeYears) try { show = turning(); scene.render(.016); } catch (e) { console.warn('The opening is off:', e.message); show = null; scene.endOpening(); paintTheme(); }
+  if (!show) await wait(Math.max(0, (reduced() ? 700 : 2200) - (performance.now() - started)));
   /* Drawing uses battery, so it is done only as often as it shows: about 30 times a second behind another page, and twice a second
      while the scene is resting (paused, or reduced motion). Any touch, key, tween or moving thing brings it back to full speed at once. */
   let owed = 0, stirred = performance.now();
@@ -260,23 +288,44 @@ async function start() {
     if (owed < ((scene.idle = asleep()) ? 500 : scene.light ? 30 : 0)) return;
     scene.render(owed / 1000); owed = 0;
   });
+  if (show) {
+    body.classList.add('opening');
+    const skip = $('open-skip');
+    skip.hidden = false; gsap.from(skip, { opacity: 0, duration: D(.8), delay: D(.3) });
+    skip.addEventListener('pointerdown', () => {       // if Skip goes away mid-tap, the tap must not press the button that takes its place
+      const stop = e => { if (e.target !== skip) { e.stopPropagation(); e.preventDefault(); } };
+      addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => removeEventListener('click', stop, true), 700);
+    });
+    await new Promise(done => {
+      show.call(done, null, 'leave');
+      skip.onclick = () => { skip.onclick = null; if (show.time() < show.labels.leave) show.tweenTo('leave', { duration: D(1), ease: IO, onComplete: () => { done(); show.play(); } }); };
+      show.play();
+    });
+    gsap.to(skip, { autoAlpha: 0, duration: D(.4) });
+  }
 
-  const first = fromHash(), o = gsap.timeline();
+  const first = fromHash(), o = gsap.timeline(), late = show ? .5 : 0;   // the numbers go first, then the page arrives
   o.to('.word', { letterSpacing: '.16em', opacity: 0, duration: D(.9), ease: 'power2.in' }, D(.5))
     .to('.hair', { scaleX: 0, opacity: 0, duration: D(.6) }, D(.6))
-    .add(() => { body.classList.remove('loading'); }, D(1.1))
-    .to('#loader', { opacity: 0, duration: D(1.2) }, D(1.1))
-    .fromTo(parts.home(), { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: D(1), stagger: D(.1) }, D(1.9));
-  if (scene) o.to(scene.U.uShow, { value: 1, duration: D(1.8), ease: 'power1.inOut' }, D(1))
+    .add(() => { body.classList.remove('loading'); }, D(1.1 + late))
+    .to('#loader', { opacity: 0, duration: D(1.2) }, D(1.1 + late))
+    .fromTo(parts.home(), { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: D(1), stagger: D(.1) }, D(1.9 + late));
+  if ($('greet') && first === 'home') {                               // the greeting shares the title's place, so nothing waits for it
+    gsap.set('.intro h1,#sub,#until', { opacity: 0 });
+    o.fromTo('#greet', { opacity: 0, letterSpacing: '.08em' }, { opacity: 1, letterSpacing: '0em', duration: D(1.2) }, D(1.9 + late));
+    gsap.timeline({ delay: D(5.4 + late) }).to('#greet', { opacity: 0, y: -14, duration: D(.8) }).fromTo('.intro h1,#sub,#until', { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: D(.9), stagger: D(.1) }, '>-.25');
+  } else if ($('greet')) gsap.set('#greet', { opacity: 0 });
+  if (show) o.to(scene.U.uNight, { value: isNight() ? 1 : 0, duration: D(1.2) }, D(1.1 + late));
+  else if (scene) o.to(scene.U.uShow, { value: 1, duration: D(1.8), ease: 'power1.inOut' }, D(1))
     .to(scene.U.uLit, { value: 1, duration: D(2.6), ease: 'power1.inOut' }, D(1.7))
     .fromTo(scene.U.uPaper, { value: 0 }, { value: 1, duration: D(2.8), ease: 'power1.inOut' }, D(1.4));   // the lanterns light up one after another
-  o.add(() => { $('loader').remove(); ready = true; if (first !== 'home') open(first); }, D(3.4));
+  o.add(() => { if (show) { show.kill(); show.end(); body.classList.remove('opening'); } $('loader').remove(); ready = true; if (first !== 'home') open(first); }, D(3.4 + late * .3));
 }
 gsap.set($('theme'), { x: 58 });
 gsap.set($('close'), { scale: .4, rotation: -90 });
 window.App = {
   get scene() { return scene; }, get view() { return view; }, get ready() { return ready; },
-  say, focusOn, haven, lost, resting, count: 0, finding: false, setMode() {}, open, hooks, run, reduced, D,
+  say, focusOn, haven, lost, resting, count: 0, over, finding: false, setMode() {}, open, hooks, run, reduced, D,
 };
 start();
 }

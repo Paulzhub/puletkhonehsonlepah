@@ -1,8 +1,9 @@
-/* The walkthrough on the first visit of every occasion: install the app, come closer and look round, tilt the phone, set off fireworks, write a name, leave a message.
+/* The walkthrough on the first visit of every occasion: install the app, come closer and look round, tilt the phone, set off fireworks, write a name, leave a wish.
    Each step lights up the real control, and doing the thing moves it on. */
 {
 const $ = id => document.getElementById(id), body = document.body, spot = $('spot'), card = $('tour');
 const { hooks, D } = App, touch = matchMedia('(pointer:coarse)').matches;
+if ($('sub') && !touch && !App.over) $('sub').textContent = 'Double-click to come closer';
 const KEY = 'puletkhonehsonlepah-tour-' + window.SITE.event;   // a new occasion shows it again
 const seen = () => { try { return localStorage.getItem(KEY); } catch (e) { return '1'; } };
 const STEPS = {
@@ -12,7 +13,7 @@ const STEPS = {
   fireworks: { on: 'fireworks', title: 'Set off fireworks', text: 'Tap the lit button to light up the sky over the lake.' },
   write: { on: 'write', title: 'Write a name with your finger', text: 'Tap the lit pencil, then write a loved one’s name in gold dust.' },
   share: { on: 'share-ink', title: 'Send it to them', text: 'Tap Share to send your picture, or Save to keep it. Tap the cross when you’re finished.' },
-  wish: { on: 'leave', title: 'Now leave a message', text: 'This is what the site is for. Write to one person or to everyone, and your name goes up on a lantern.', next: 'Leave a message', skip: 'Later' },
+  wish: { on: 'leave', title: 'Now leave a ' + window.SITE.words.one, text: 'This is what the site is for. Write to one person or to everyone, and your name goes up on a lantern.', next: 'Leave a ' + window.SITE.words.one, skip: 'Later' },
 };
 let list = [], n = -1, target = null, busy = false, timer;
 App.touring = false;
@@ -111,7 +112,7 @@ addEventListener('resize', () => requestAnimationFrame(place));
 
 const first = setInterval(() => {
   if (!App.ready) return;
-  if (seen()) return clearInterval(first);
+  if (seen() || App.over) return clearInterval(first);
   if (App.view === 'home' && !document.querySelector('dialog[open]')) { clearInterval(first); setTimeout(start, 500); }
 }, 200);
 }

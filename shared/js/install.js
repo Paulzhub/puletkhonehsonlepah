@@ -18,5 +18,5 @@ App.install = async () => {
 };
 b.onclick = () => { if (!App.touring) App.install(); };
 /* The offline copy waits until the site is open, so that it never slows the opening down */
-if ('serviceWorker' in navigator) { const w = setInterval(() => { if (!App.ready) return; clearInterval(w); navigator.serviceWorker.register('sw.js').catch(e => console.warn('Offline use is off:', e.message)); }, 500); }
+if ('serviceWorker' in navigator) { const w = setInterval(() => { if (!App.ready) return; clearInterval(w); navigator.serviceWorker.register(document.documentElement.dataset.at ? '../sw.js' : 'sw.js').catch(e => console.warn('Offline use is off:', e.message)); }, 500); }
 }

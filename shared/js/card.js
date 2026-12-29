@@ -1,6 +1,7 @@
 /* A wish as a picture to share: the cross at night with the words below it, sized for a phone status or story.
    It is drawn here on the phone and is never uploaded. The names on the lanterns are left out. */
 {
+const C = window.LOOK.card;
 const $ = id => document.getElementById(id), W = 1080, H = 1920, view = $('pic-view'), box = $('pic');
 const PAD = 84, SIDE = 64, BOTTOM = 1690;
 let file = null;
@@ -38,23 +39,23 @@ async function paint(w) {
   const area = { left: 60, top: 270, width: W - 120, height: top - 270 - 20 };
   try { App.scene?.portrait(W, H, area, c => g.drawImage(c, 0, 0, W, H)); } catch (e) { console.warn('No scene in the picture:', e.message); }
 
-  g.save(); g.shadowColor = '#000a'; g.shadowBlur = 60; g.shadowOffsetY = 18; g.fillStyle = '#2c182ef2';
+  g.save(); g.shadowColor = '#000a'; g.shadowBlur = 60; g.shadowOffsetY = 18; g.fillStyle = C.back;
   g.beginPath(); g.roundRect ? g.roundRect(SIDE, top, W - SIDE * 2, tall, 40) : g.rect(SIDE, top, W - SIDE * 2, tall); g.fill(); g.restore();
-  g.strokeStyle = '#e0ab8680'; g.lineWidth = 2; g.stroke();
+  g.strokeStyle = C.edge; g.lineWidth = 2; g.stroke();
 
   g.textAlign = 'left'; g.textBaseline = 'alphabetic';
   const x = SIDE + PAD; let y = top + PAD + 16;
-  g.fillStyle = '#ebbd9b'; g.font = '500 36px Hind, sans-serif'; g.fillText(cut(g, w.to ? `For ${w.to}` : 'For everyone', wide), x, y);
+  g.fillStyle = C.name; g.font = '500 36px Hind, sans-serif'; g.fillText(cut(g, w.to ? `For ${w.to}` : 'For everyone', wide), x, y);
   y += 48; g.fillStyle = '#f5f1e9'; g.font = `400 ${px}px ${SERIF}`;
   for (const l of lines) { y += lead; g.fillText(l, x, y - lead * .22); }
-  y += 40; g.fillStyle = '#5b3f59'; g.fillRect(x, y, wide, 2);
+  y += 40; g.fillStyle = C.rule; g.fillRect(x, y, wide, 2);
   g.fillStyle = '#f5f1e9'; g.font = '600 42px Hind, sans-serif'; g.fillText(cut(g, w.from, wide), x, y + 66);
 
-  g.textAlign = 'center'; g.shadowColor = '#150a17'; g.shadowBlur = 24;
-  g.fillStyle = '#efc7a6'; g.font = '400 50px Marcellus, Georgia, serif'; g.fillText('Pu Letkhoneh Sonlepahte', W / 2, 226);
-  g.fillStyle = '#d3c0cd'; g.font = '400 34px Hind, sans-serif'; g.fillText('With love from all of us', W / 2, BOTTOM + 78);
+  g.textAlign = 'center'; g.shadowColor = C.shade; g.shadowBlur = 24;
+  g.fillStyle = C.title; g.font = '400 50px Marcellus, Georgia, serif'; g.fillText(window.SITE.title, W / 2, 226);
+  g.fillStyle = C.soft; g.font = '400 34px Hind, sans-serif'; g.fillText(window.SITE.closing, W / 2, BOTTOM + 78);
   g.shadowBlur = 0; g.shadowColor = 'transparent';
-  return new Promise((ok, no) => view.toBlob(b => b ? ok(new File([b], 'puletkhonehsonlepah-message.jpg', { type: 'image/jpeg' })) : no(new Error('No picture')), 'image/jpeg', .93));
+  return new Promise((ok, no) => view.toBlob(b => b ? ok(new File([b], `${window.SITE.file}-${window.SITE.words.one}.jpg`, { type: 'image/jpeg' })) : no(new Error('No picture')), 'image/jpeg', .93));
 }
 const usable = on => { $('pic-share').disabled = $('pic-save').disabled = !on; };
 /* The picture is ready before Share can be tapped: phones only open the share menu straight after a tap */
