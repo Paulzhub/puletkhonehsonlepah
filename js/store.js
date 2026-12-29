@@ -23,9 +23,10 @@ async function call(body) {
   } finally { clearTimeout(t); }
 }
 const tidy = d => ({ id: String(d.id), from: String(d.from ?? ''), to: String(d.to ?? ''), text: String(d.text ?? ''), at: +d.at || 0, can: d.can === true, hearts: Number.isFinite(d.hearts) ? d.hearts : null });
-const MINE = 'puletkhonehsonlepah-mine', keys = () => get(MINE) || {};
+const own = k => Object.assign(Object.create(null), get(k));   // only what this phone kept, whatever a wish is called
+const MINE = 'puletkhonehsonlepah-mine', keys = () => own(MINE);
 const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2, '0')).join('');
-const LOVED = 'puletkhonehsonlepah-loved', loved = () => get(LOVED) || {};   // wish id: { k: this phone's key for its heart, on }
+const LOVED = 'puletkhonehsonlepah-loved', loved = () => own(LOVED);   // wish id: { k: this phone's key for its heart, on }
 const gone = new Set();                               // deleted here, in case the sheet still sends an old list
 
 let ready = false;                                     // true once the sheet has answered for this occasion

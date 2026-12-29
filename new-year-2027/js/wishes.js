@@ -27,7 +27,12 @@ form.addEventListener('input', e => {
 });
 function say(id, msg) { $(id + '-err').textContent = msg; $(id)?.setAttribute('aria-invalid', !!msg); }
 const clean = s => s.normalize('NFC').replace(/[\p{Cc}\p{Cf}]/gu, c => c === '\n' || c === '\u200d' || c === '\u200c' ? c : ' ').replace(/[^\S\n]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
-const contact = s => /(?:\d[\s().-]*){8,}/.test(s) || /[^\s@]+@[^\s@]+\.[a-z]{2,}/i.test(s) || /https?:|www\./i.test(s);
+/* Phone numbers, email addresses and links, also when they are spelled out or split up. The same rule is in google-sheet/Code.gs. */
+const DIGIT = '(?:zero|one|two|three|four|five|six|seven|eight|nine)';
+const REACH = [/(?:\d[\s().-]*){8,}/, /(?:\d[\s()./\\|_*+~-]*){10,}/, new RegExp('(?:\\b' + DIGIT + '\\b[\\s,.-]*){7,}', 'i'),
+  /[^\s@]+@[^\s@]+\.[a-z]{2,}/i, /\S\s*[([]\s*at\s*[)\]]\s*\S/i, /https?:|www\./i, /[a-z0-9-]\.(?:com|org|net|info|xyz)\b/i, /[a-z0-9-]\.(?:me|in|co|io|ly|gl|gg|be|app|link)\/\w/i];
+const plain = s => s.normalize('NFKC').replace(/\p{Nd}/gu, c => { let n = 0, p = c.codePointAt(0); while (n < 9 && /\p{Nd}/u.test(String.fromCodePoint(p - 1))) { p--; n++; } return n; });
+function contact(s) { const t = plain(s); return REACH.some(r => r.test(t)); }
 function check() {
   const w = { from: clean(F.from.value), to: toAll() ? '' : clean(F.to.value), text: clean(F.text.value) };
   const bad = {
@@ -61,7 +66,7 @@ form.addEventListener('submit', async e => {
     if (App.scene) { waiting = saved; if (App.view === 'wish') App.open('home'); else setTimeout(showWaiting, 1700); }
     else { $('sent-for').textContent = w.to ? `For ${w.to}, from ${w.from}.` : `For everyone, from ${w.from}.`; $('sent-tell').textContent = tellName(saved); $('sent-tell').onclick = () => tellThem(saved, $('sent-tell')); flip(true); }
   } catch (err) {
-    $('send-err').textContent = err.why === 'event' ? 'New Year wishes are not open yet. Your words are kept on this phone, so try again soon.' : err.why === 'busy' ? 'Many wishes are arriving at once. Yours is still here, so please try again in a minute.' : navigator.onLine ? 'Your wish was not sent. Your words are still here, so please try again.' : 'You are offline. Your words are kept here, so send them when you are back online.';
+    $('send-err').textContent = err.why === 'event' ? 'New Year wishes are not open yet. Your words are kept on this phone, so try again soon.' : err.why === 'closed' ? 'New wishes are paused just now. Your words are kept on this phone, so try again later.' : err.why === 'busy' ? 'Many wishes are arriving at once. Yours is still here, so please try again in a minute.' : navigator.onLine ? 'Your wish was not sent. Your words are still here, so please try again.' : 'You are offline. Your words are kept here, so send them when you are back online.';
   }
   sending(false);
   if ($('send-err').textContent && App.view === 'wish') App.focusOn($('send'));
@@ -231,8 +236,9 @@ async function love(id, b) {
   }
   if (busyNow) return;                                 // the call already on its way sends the latest choice when it returns
   try {
-    while (want.has(id) && want.get(id) !== Store.loved(id)) {
-      const n = await Store.heart(id, want.get(id)), w = find(id); if (w) w.hearts = n;
+    for (let sent = Store.loved(id); want.get(id) !== sent;) {   // goes by what was sent, as a phone may refuse to keep it
+      sent = want.get(id);
+      const n = await Store.heart(id, sent), w = find(id); if (w) w.hearts = n;
     }
   } catch (e) { App.cheer(e.why === 'gone' ? 'That wish was taken down' : 'Your heart was not sent', e.why === 'gone' ? '' : navigator.onLine ? 'Please try again in a minute' : 'You are offline', 3500); }
   want.delete(id); heartsAt = performance.now(); paintHearts();
