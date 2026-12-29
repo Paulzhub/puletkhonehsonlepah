@@ -1,13 +1,13 @@
 /* Keeps the site's own files on the phone so it opens offline. Wishes are never stored here.
    The site opens from these files at once, whatever the signal. A new version is fetched quietly while it is open and shows on
    the visit after. That only happens when the number below changes, so raise it with every change to the site. */
-const VERSION = 17;
+const VERSION = 18;
 importScripts('js/now.js?' + VERSION);                 // the list of occasions; the number keeps an old copy of the list from being used
 const CACHE = 'puletkhonehsonlepah-' + VERSION, OWN = OCCASIONS.map(o => o.at);
 /* What is kept from the start: the family page and the newest occasion with every script and style their index.html asks for, and these.
    A past occasion is kept on the phone when someone opens it. */
 const PAGES = ['./', OCCASIONS.reduce((a, b) => b.day > a.day ? b : a).at];
-const FILES = ['fonts/hind-400.woff2', 'fonts/hind-500.woff2', 'fonts/hind-600.woff2', 'fonts/marcellus-400.woff2', 'manifest.webmanifest', 'icons/icon-192.png'];
+const FILES = ['fonts/hind-400.woff2', 'fonts/hind-500.woff2', 'fonts/hind-600.woff2', 'fonts/marcellus-400.woff2', 'manifest.webmanifest', 'icons/evergreen-192.png'];
 const asked = (page, html) => [...html.matchAll(/<(?:script|link)\b[^>]*?\s(?:src|href)="([^":]+\.(?:js|css))"/g)].map(m => new URL(m[1], new URL(page, self.registration.scope)).href);
 /* 'no-cache' asks whether a file has changed, so one that has not is not downloaded again.
    Files that arrived stay, so if the signal goes, the next visit carries on from there. */

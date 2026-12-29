@@ -34,7 +34,7 @@ GitHub Pages cannot store anything, so wishes go to a private Google Sheet throu
 - `js/` and `css/` at the top hold what is only the family page's: its words, its colours and the list of occasions.
 - Each occasion has a folder with only its own words, colours, pictures and effects.
 - An occasion that is over gets its own copy of `shared/`, so later changes never alter a memory. `new-year-2027/` and `christmas-2026/` were made before `shared/` and have always had a full copy.
-- Memories use `vendor/`, `fonts/`, `icons/` and `js/now.js` from the site itself. Never overwrite a library or a font. Add a new version under a new name.
+- Memories use `vendor/`, `fonts/`, `icons/` and `js/now.js` from the site itself. Never overwrite a library or a font. Add a new version under a new name. New app icons need new names too, in `manifest.webmanifest`, `sw.js` and every `index.html`, because phones that have the app only look for a new icon when its address changes.
 - Don't move `index.html`, `sw.js`, `manifest.webmanifest` or an occasion's folder. Links people have shared and installed apps use those addresses.
 
 ## Adding a new occasion
