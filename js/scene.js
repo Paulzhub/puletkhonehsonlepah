@@ -512,7 +512,7 @@ window.makeScene = function (canvas, reduced) {
 
   /* ---------- layout ---------- */
   const base = { s: 1, x: 0, y: 0 }, home = { s: 1, x: 0, y: 0 }, zoom = { z: 1, x: 0, y: 0 };
-  let W = 1, H = 1, visW = 1, visH = 1;
+  let W = 1, H = 1, visW = 1, visH = 1, dirty = true;       // dirty: the canvas was cleared and must be drawn again
   const toWorld = (x, y) => [(x / W - .5) * visW, -(y / H - .5) * visH];
   let slotNow = null;
   function resize(slot) {
@@ -523,7 +523,7 @@ window.makeScene = function (canvas, reduced) {
     if (b.width) { const [x0, y0] = toWorld(b.left - 4, b.bottom - dy + 2), [x1, y1] = toWorld(b.right + 4, b.top - dy - 2); U.uKeep.value.set(x0, y0, x1, y1); }
   }
   function fit(w, h, slot, ratio) {
-    W = w; H = h;
+    W = w; H = h; dirty = true;
     renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); if (post) post.size(canvas.width, canvas.height);
     camera.aspect = W / H; camera.updateProjectionMatrix();
     visH = 2 * Math.tan(FOV * Math.PI / 360) * CAM; visW = visH * W / H;
@@ -657,7 +657,10 @@ window.makeScene = function (canvas, reduced) {
         resize(slotNow); render(0);
       }
     },
-    light: false,                                      // true while the wish form is open: draw every other frame
+    light: false,                                      // true behind another page: drawn less often, see app.js
+    idle: false,                                       // true while the scene rests: drawn only now and then
+    /* Something is still on its way by itself, so a resting scene must be drawn until it is there */
+    get moving() { return dirty || fire.visible || U.uMeteor.value.w < 1 || Math.abs(spinV) > .001 || !!yawBy || Math.abs(yawV) > .001 || !api.orbiting && U.uYaw.value !== 0 || Math.abs(scrollTo - U.uScroll.value) > .001 || balls.some(b => b.up || b.hit); },
     render,
   };
 
@@ -774,9 +777,9 @@ window.makeScene = function (canvas, reduced) {
     const h = rung?.hit;
     glint.visible = !!(there && h && h.t < .9);
     if (glint.visible) { glint.position.set(rung.w[0] - rung.size * s * .3, rung.w[1] + rung.size * s * .35, rung.w[2] + rung.size * s * 1.1); glint.scale.setScalar(rung.size * s * (6 + h.t * 3)); glint.rotation.z = h.t * .5; glint.material.uniforms.uK.value = Math.sin(Math.min(1, h.t / .9) * Math.PI); }
-    lights.visible = there;
+    lights.visible = there; dirty = false;
     if (post) post.draw(U.uRich.value > .5); else renderer.render(scene, camera);
-    if (++frames > 45 && !api.light && (share > .4 || U.uRich.value || ratio > 2)) {
+    if (++frames > 45 && !api.light && !api.idle && (share > .4 || U.uRich.value || ratio > 2)) {
       slow = slow * .95 + dt * .05;
       if (slow > .028) {
         if (share > .4) { share -= .2; geo.setDrawRange(0, Math.round(N * share)); }

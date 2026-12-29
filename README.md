@@ -29,9 +29,9 @@ The family page is never changed for an occasion. Each occasion lives in its own
 1. Copy `new-year-2027/` to a folder named after the occasion, such as `easter-2027/`. In its `index.html`, set `data-at` to the folder's name.
 2. Change it for the occasion: `event` and the words in `js/config.js`, the texts in `index.html`, `js/goals.js`, `js/card.js` and `js/ink.js`, the line shown once it is a memory, the scene and the opening. Keep the walkthrough: a new `event` shows it once to everyone again, so check that the words in `js/tour.js` fit the new scene. No candle button.
 3. Add it to the list in `js/now.js` with the date it may first show and its day. It ends by itself after 2 days. Add `days` only when an occasion should last longer or shorter.
-4. Add a picture and a link for it at the top of Memories in the home page's `index.html`, and add the folder to `OWN` and its files to `FILES` in `sw.js`. The home page only shows once the occasion is over, so the link never appears early.
+4. Add a picture and a link for it at the top of Memories in the home page's `index.html`, and put the picture's address in `data-src`, so it loads only when Memories is opened. In `sw.js`, add the folder to `OWN` and its files (not the picture) to `FILES`, in place of the files of the occasion before it. The home page only shows once the occasion is over, so the link never appears early.
 5. In the Google Sheet, add a row for it to the tab **Occasions**, with the same last day as in `js/now.js`. Without it the page says wishes are not open yet.
-6. Raise the number in the cache name in `sw.js`.
+6. Raise the number in the cache name in `sw.js`. Do this with every change to the site, however small: phones keep the version they have until it changes.
 
 ### The link preview
 
@@ -61,6 +61,15 @@ Keep these when changing a page or copying it for a new occasion:
 - The Pause button beside the hill stops the scene. Check `App.resting()` before starting a new effect, so it also stays off with reduced motion.
 - The home page scrolls by itself (`tall`) when it does not fit the screen. Two fingers on the words enlarge the page, and on the hilltop they bring the scene closer.
 - Fireworks must stay under 3 flashes a second.
+
+## Keeping it quick and light
+
+Keep these for a new occasion too:
+
+- The site opens from the files already on the phone (`sw.js`), so it opens on a bad signal. A new version is fetched while the site is open and shows on the visit after. Wishes are always loaded live.
+- Scripts are marked `defer`, so they download together. `three.min.js` is `async`: the site must open without it. `js/now.js` and `js/theme.js` have neither, because they run before the page shows.
+- The offline copy is made after the opening (`js/install.js`). It holds the family page and the newest occasion. A past occasion is kept once it is opened, until the next version.
+- The scene is drawn about 30 times a second behind another page and twice a second while it is paused. If you add something to the scene that moves by itself, without a GSAP tween, add it to `moving` in `js/scene.js`.
 
 ## Files
 

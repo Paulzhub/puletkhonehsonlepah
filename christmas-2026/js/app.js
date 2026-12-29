@@ -105,6 +105,7 @@ function settle(name) {
   if (view !== name) return;
   if (name === 'home') opener?.focus({ preventScroll: true });
   if (name === 'wish' && scene) scene.garland(formRest());
+  if (scene) scene.light = name !== 'home';           // drawn half as often behind another page
   run('settle', name);
 }
 const fromHash = () => { const h = location.hash.slice(1); return h in el && h !== 'wish' ? h : 'home'; };
