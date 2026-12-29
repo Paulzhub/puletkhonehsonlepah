@@ -45,10 +45,13 @@ $('sound').onclick = () => {
 };
 
 /* ---------- "free" play: the page steps aside for the cross or the writing ---------- */
+/* The phone's Back button leaves the close-up or the writing, not the site: each adds a step to the history, taken away again when it closes. */
 let mode = '', from = null;                            // from: the button that brought a keyboard closer in
-function setMode(m) {
+function setMode(m, moving) {                            // moving: Back, or a page that is opening, looks after the history
   if (m === mode) return;
   const was = mode; mode = m;
+  if (m && !was && !history.state?.play) try { history.pushState({ play: true }, ''); } catch (e) {}
+  if (!m && !moving && history.state?.play) history.back();
   body.classList.toggle('free', !!m);
   body.classList.toggle('writing', m === 'write');
   body.classList.toggle('hands', m === 'write');
@@ -69,7 +72,8 @@ function setMode(m) {
   if (was === 'write') { blowAway(); if (App.view === 'home') gsap.to(s.U.uTree, { value: 1, duration: D(1.5), ease: 'power1.inOut', overwrite: true }); }
 }
 App.setMode = setMode;
-hooks.open.push(name => { setMode(''); body.classList.toggle('at-home', name === 'home'); });
+addEventListener('popstate', () => { if (mode && !history.state?.play) setMode('', true); });
+hooks.open.push(name => { setMode('', true); body.classList.toggle('at-home', name === 'home'); });
 body.classList.add('at-home');
 
 /* ---------- writing ---------- */

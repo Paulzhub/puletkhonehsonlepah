@@ -142,7 +142,7 @@ function open(name, from) {
   tl.to($('close'), { autoAlpha: away ? 1 : 0, scale: away ? 1 : .4, rotation: away ? 0 : -90, duration: D(.6) }, away ? at : 0)
     .to($('theme'), { x: away ? 0 : 58, duration: D(.6) }, away ? at : 0);
   const h = '#' + name;
-  if (location.hash !== h && !(name === 'home' && !location.hash)) try { a === 'home' ? location.hash = h : location.replace(h); } catch (e) {}
+  if (location.hash !== h && !(name === 'home' && !location.hash)) try { a === 'home' && !history.state?.play ? location.hash = h : location.replace(h); } catch (e) {}
 }
 function settle(name) {
   if (view !== name) return;

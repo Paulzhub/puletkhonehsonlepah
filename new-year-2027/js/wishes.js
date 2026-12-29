@@ -59,7 +59,7 @@ form.addEventListener('submit', async e => {
     F.to.value = F.text.value = ''; store.set('puletkhonehsonlepah-draft', JSON.stringify({ from: w.from })); syncForm();
     showCount();
     if (App.scene) { waiting = saved; if (App.view === 'wish') App.open('home'); else setTimeout(showWaiting, 1700); }
-    else { $('sent-for').textContent = w.to ? `For ${w.to}, from ${w.from}.` : `For everyone, from ${w.from}.`; flip(true); }
+    else { $('sent-for').textContent = w.to ? `For ${w.to}, from ${w.from}.` : `For everyone, from ${w.from}.`; $('sent-tell').textContent = tellName(saved); $('sent-tell').onclick = () => tellThem(saved, $('sent-tell')); flip(true); }
   } catch (err) {
     $('send-err').textContent = err.why === 'event' ? 'New Year wishes are not open yet. Your words are kept on this phone, so try again soon.' : err.why === 'busy' ? 'Many wishes are arriving at once. Yours is still here, so please try again in a minute.' : navigator.onLine ? 'Your wish was not sent. Your words are still here, so please try again.' : 'You are offline. Your words are kept here, so send them when you are back online.';
   }
@@ -67,6 +67,16 @@ form.addEventListener('submit', async e => {
   if ($('send-err').textContent && App.view === 'wish') App.focusOn($('send'));
 });
 function flip(sent) { form.hidden = sent; $('sent').hidden = !sent; $('wish').scrollTop = 0; if (sent) App.focusOn($('sent').querySelector('h2')); }
+/* A note to send in any chat app, so the person knows a wish is waiting. The link opens this occasion, also after it has become a memory. */
+const tellName = w => w.to ? `Tell ${w.to}` : 'Tell the family';
+async function tellThem(w, b) {
+  const url = new URL('./', location.href).href, text = w.to ? `${w.to}, I left you a New Year wish. Open the link and tap “Find mine” to read it.` : 'I left a New Year wish for all of us. Open the link to read it.';
+  try {
+    if (navigator.share) return await navigator.share({ text, url });
+    await navigator.clipboard.writeText(`${text} ${url}`); b.textContent = 'Copied, now paste it in a chat';
+  } catch (e) { if (e.name === 'AbortError') return; b.textContent = 'Copy the link from the address bar'; }
+  App.say(b.textContent); setTimeout(() => { b.textContent = tellName(w); }, 3500);
+}
 $('see').onclick = () => { filter(''); App.open('wishes'); };
 $('again').onclick = () => { flip(false); F.text.focus(); };
 
@@ -83,7 +93,7 @@ function reveal(w) {
     .add(() => { App.fanfare(); s.burst(innerWidth / 2, innerHeight / 2); }, D(1.5))
     .to(k.on, { value: 1, duration: D(1.3), ease: 'power1.inOut' }, D(1.4))
     .to(s.U.uFlash, { value: .8, duration: D(.6) }, D(1.5)).to(s.U.uFlash, { value: 0, duration: D(1.6) }, '>');
-  tag(`${w.from}, your lantern is in the sky`, () => readOne(w), 20000, `Your wish was sent. ${w.from}, your lantern is in the sky`); App.focusOn($('tag'));
+  tag(`${w.from}, your lantern is in the sky`, () => readOne(w), 20000, `Your wish was sent. ${w.from}, your lantern is in the sky`, w); App.focusOn($('tag'));
   const back = () => {
     clearTimeout(homeTimer); hooks['zoomed-out'].splice(hooks['zoomed-out'].indexOf(back), 1);
     t.kill(); k.on.value = 1; s.U.uFlash.value = 0;
@@ -92,24 +102,35 @@ function reveal(w) {
   hooks['zoomed-out'].push(back);
   t.add(() => { homeTimer = setTimeout(() => { if (s.hold) App.setMode(''); }, 3500); });   // touching the scene cancels this
 }
-/* The small button that names a wish, under the cross */
+/* The small button that names a wish, under the cross. After sending, a second one above it tells the person. */
 let tagTimer;
-/* It stays while a keyboard is on it, and with `ms` 0 until it is used or the page changes. `aloud` is what a screen reader hears. */
-function tag(text, act, ms = 20000, aloud = text) {
+/* It stays while a keyboard is on it, and with `ms` 0 until it is used or the page changes. `aloud` is what a screen reader hears. `sent` is the wish just sent. */
+function tag(text, act, ms = 20000, aloud = text, sent = null) {
   clearTimeout(tagTimer);
   $('tag').textContent = text; App.say(aloud);
   $('tag').onclick = act;
+  placeTag();
+  const them = $('tell-them'); gsap.killTweensOf(them); gsap.set(them, { autoAlpha: 0 });
+  if (sent) { them.textContent = tellName(sent); them.onclick = () => tellThem(sent, them); gsap.to(them, { autoAlpha: 1, duration: D(.6), delay: D(2.4) }); }
+  gsap.to($('tag'), { autoAlpha: 1, y: 0, duration: D(.6), overwrite: true });
+  const later = () => { tagTimer = setTimeout(() => onTag() && document.activeElement.matches(':focus-visible') ? later() : hideTag(), ms); };
+  if (ms) later();
+}
+function placeTag() {
   const r = $('slot').getBoundingClientRect(), low = !body.classList.contains('free') && App.view === 'home';   // at home it sits at the foot of the hilltop, clear of the title
   $('tag').style.cssText += low ? `;left:${r.left + 62}px;right:${innerWidth - r.right + 62}px;top:auto;bottom:${innerHeight - r.bottom + r.height * .012}px` : ';left:;right:;top:;bottom:';
   if (low) gsap.to($('hint'), { autoAlpha: 0, duration: D(.3) });
-  gsap.to($('tag'), { autoAlpha: 1, y: 0, duration: D(.6), overwrite: true });
-  const later = () => { tagTimer = setTimeout(() => document.activeElement === $('tag') && $('tag').matches(':focus-visible') ? later() : hideTag(), ms); };
-  if (ms) later();
+  Object.assign($('tell-them').style, { left: $('tag').style.left, right: $('tag').style.right, maxWidth: low ? r.width - 32 + 'px' : '', bottom: innerHeight - $('tag').offsetTop + 10 + 'px' });
 }
 App.tag = tag;
-hooks.mode.push(() => { if (!waiting && !App.scene?.hold) hideTag(); });
+hooks.mode.push(() => { if (!waiting && !App.scene?.hold) hideTag(); else if (App.view === 'home' && +getComputedStyle($('tag')).opacity) placeTag(); });   // the close-up opens or closes under it
 const readOne = w => { filter(''); jumpTo = w.id; App.open('wishes'); };
-function hideTag() { clearTimeout(tagTimer); if (document.activeElement === $('tag') && App.view === 'home') { $('tag').blur(); App.focusOn(App.haven()); } gsap.to($('tag'), { autoAlpha: 0, y: 16, duration: D(.4), overwrite: true }); }
+const onTag = () => [$('tag'), $('tell-them')].includes(document.activeElement);
+function hideTag() {
+  clearTimeout(tagTimer);
+  if (onTag() && App.view === 'home') { document.activeElement.blur(); App.focusOn(App.haven()); }
+  gsap.to($('tag'), { autoAlpha: 0, y: 16, duration: D(.4), overwrite: true }); gsap.to($('tell-them'), { autoAlpha: 0, duration: D(.4), overwrite: true });
+}
 hooks.lantern.push(name => { const w = all.find(x => same(x.from, name)); if (w) tag(`Read ${name}’s wish`, () => readOne(w)); });
 hooks.open.push(name => { hideTag(); if (name === 'wish') flip(false); });
 hooks.settle.push(name => {
@@ -128,7 +149,7 @@ function dress() {                                     // one lantern a sender, 
 const readList = k => { try { return JSON.parse(store.get(k)) || []; } catch (e) { return []; } };
 const opened = new Set(readList('puletkhonehsonlepah-opened'));
 let wrapped = new Set();
-const isFor = (w, name) => w.to && (same(w.to, name) || w.to.trim().split(/\s+/).some(p => same(p, name)));
+const isFor = (w, name) => w.to && Names.same(w.to, name);
 function wrap(w, slide, c) {
   const g = document.createElement('button'), part = cls => { const n = document.createElement('i'); n.className = cls; g.append(n); return n; };
   g.type = 'button'; g.className = 'gift'; g.setAttribute('aria-label', `A gift for ${w.to}, from ${w.from}. Tap to unwrap.`);
@@ -230,6 +251,7 @@ function heartsWaiting() {
 App.wishes = { all: () => all, card: w => make(w, true) };
 
 /* ---------- reading ---------- */
+let common = false;                                    // showing only what was written for everyone
 let shown = [], cards = [], index = 0, jumpTo = null, list = store.get('puletkhonehsonlepah-read') === 'list';
 const date = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'long' });
 function acts(w) {
@@ -238,7 +260,10 @@ function acts(w) {
   const h = put('heart', '', () => love(w.id, h)); h.dataset.id = w.id;
   h.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.300C6.500 16 3.300 12.900 3.300 9.200a4.600 4.600 0 0 1 8.700-2.100 4.600 4.600 0 0 1 8.700 2.100c0 3.700-3.200 6.800-8.700 11.100z"/></svg><span></span>';
   if (App.shareCard) put('text', 'Share', () => App.shareCard(w));
-  if (Store.mine(w)) put('text last', 'Delete my wish', () => askDelete(w));
+  if (Store.mine(w)) {
+    const t = put('text', tellName(w), () => tellThem(w, t));
+    put('text last', 'Delete', () => askDelete(w)).setAttribute('aria-label', 'Delete my wish');
+  }
   return row;
 }
 function make(w, bare) {
@@ -257,18 +282,20 @@ function make(w, bare) {
 }
 function draw(keep) {
   const q = $('q').value.trim(), id = jumpTo || (keep && shown[index]?.id); jumpTo = null;
-  const has = n => n.toLocaleLowerCase().split(/\s+/).some(p => p.startsWith(q.toLocaleLowerCase())) || n.toLocaleLowerCase().startsWith(q.toLocaleLowerCase());
-  const mine = q ? all.filter(w => w.to && has(w.to)) : all, by = q ? all.filter(w => !(w.to && has(w.to)) && has(w.from)) : [];
+  const has = n => Names.fits(n, q), everyone = all.filter(w => !w.to);
+  const mine = q ? all.filter(w => w.to && has(w.to)) : common ? everyone : all, by = q ? all.filter(w => !(w.to && has(w.to)) && has(w.from)) : [];
   wrapped = new Set(q ? mine.filter(w => isFor(w, q) && !opened.has(w.id)).map(w => w.id) : []);
   shown = [...mine, ...by];
   deck.replaceChildren(...shown.map(w => make(w))); cards = [...deck.children];
-  $('tell').textContent = q && shown.length ? [`${mine.length} for ${q}`, by.length ? `${by.length} written by ${q}` : ''].filter(Boolean).join(', ') : '';
+  const near = q && !mine.length ? Names.near(q, all.flatMap(w => [w.to, w.from])) : [];
+  offer(near, q ? everyone.length : 0);
+  $('tell').textContent = q && shown.length ? [mine.length ? `${mine.length} for ${q}` : `None for ${q} yet`, by.length ? `${by.length} written by ${q}` : ''].filter(Boolean).join(', ') : '';
   const none = !shown.length;
   $('empty').hidden = !none; deck.hidden = none; $('deckbar').hidden = none;
   if (none) {
     const [h, p, b] = $('empty').children;
     h.textContent = q ? `No wishes for ${q} yet` : failed ? 'The wishes did not load' : loading ? 'Loading the wishes' : 'No wishes yet';
-    p.textContent = q ? App.over ? 'Check the spelling.' : 'Check the spelling, or be the first to write one.' : failed ? 'Check your internet connection, then try again.' : loading || App.over ? '' : 'Be the first to send up a lantern.';
+    p.textContent = near.length ? `Did you mean ${near.length > 1 ? 'one of the names' : 'the name'} above?` : q && everyone.length ? 'What is written for everyone is for you too.' : q ? App.over ? 'Check the spelling.' : 'Check the spelling, or be the first to write one.' : failed ? 'Check your internet connection, then try again.' : loading || App.over ? '' : 'Be the first to send up a lantern.';
     b.textContent = failed && !q ? 'Try again' : 'Leave a wish'; b.hidden = loading && !q;
     b.onclick = () => failed && !q ? load() : App.open('wish');
   }
@@ -277,7 +304,13 @@ function draw(keep) {
   const at = Math.max(0, shown.findIndex(w => w.id === id));
   index = -1; go(at, false); where();
 }
-function filter(q) { $('q').value = q; draw(); }
+/* Under a name search: close names, and what was written for everyone */
+function offer(near, n) {
+  const put = (text, act) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'pill'; b.textContent = text; b.onclick = () => { act(); (deck.hidden ? $('q') : deck).focus({ preventScroll: true }); }; return b; };
+  $('also').replaceChildren(...near.map(x => put(x, () => filter(x))), ...(n ? [put(`${n} for everyone`, () => { $('q').value = ''; common = true; draw(); })] : []));
+  $('also').hidden = !near.length && !n;
+}
+function filter(q) { common = false; $('q').value = q; draw(); }
 const go = (i, smooth = true) => {
   const c = cards[Math.max(0, Math.min(cards.length - 1, i))]; if (!c) return;
   const behavior = smooth && !reduced() ? 'smooth' : 'instant';
@@ -299,7 +332,7 @@ function where() {
   const on = document.activeElement, last = i === n - 1;
   $('prev').disabled = i === 0; $('next').disabled = last;
   if (on === $('next') && last || on === $('prev') && !i) App.focusOn(deck);   // the button they were on has just gone out
-  if (!$('q').value.trim()) $('tell').textContent = `${i + 1} of ${n}`;
+  if (!$('q').value.trim()) $('tell').textContent = `${i + 1} of ${n}${common ? ' for everyone' : ''}`;
 }
 let was = 0;
 deck.addEventListener('scroll', () => { const p = list ? deck.scrollTop : deck.scrollLeft, d = p - was; was = p; where(); App.scene?.spin(d * .001); App.scene?.scroll(p * .5, d); }, { passive: true });
@@ -310,13 +343,14 @@ $('mode').onclick = () => {
     .add(() => { list = !list; store.set('puletkhonehsonlepah-read', list ? 'list' : 'cards'); jumpTo = id; draw(); })
     .to(deck, { opacity: 1, y: 0, duration: D(.5), ease: 'power2.out', clearProps: 'transform,opacity' });
 };
-let typing; $('q').addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(draw, 160); });
+let typing; $('q').addEventListener('input', () => { common = false; clearTimeout(typing); typing = setTimeout(draw, 160); });
 $('q').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('q').blur(); } });
 addEventListener('keydown', e => { if (App.view === 'wishes' && !list && e.target !== $('q') && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); go(index + (e.key === 'ArrowRight' ? 1 : -1)); } });
 $('to-lanterns').onclick = () => App.open('lanterns');
 hooks.open.push((name, from) => {
   gsap.to($('line'), { opacity: name === 'wishes' ? 1 : 0, duration: D(.4) });
   if (name !== 'wishes') return;
+  if (from === 'home') common = false;
   if (App.finding) $('q').value = '';
   else if (from === 'home' && !jumpTo) $('q').value = '';
   $('fresh').hidden = true;
@@ -326,10 +360,9 @@ hooks.open.push((name, from) => {
 addEventListener('resize', () => { if (App.view === 'wishes' && !list) go(index, false); });
 
 /* ---------- loading, and new wishes while the page is open ---------- */
-let loading = false;
-function showCount() { $('count').textContent = all.length ? `${all.length} ${all.length === 1 ? 'wish' : 'wishes'} ${App.over ? 'from the family' : 'so far'}` : App.over ? 'Everything we shared' : 'Everything shared so far'; App.count = all.length; App.run('count', all.length, sure); }
+let sure = false, loading = false, down = false;                    // down: the last try did not get through
+function showCount() { $('count').textContent = all.length ? `${all.length} ${all.length === 1 ? 'wish' : 'wishes'} ${App.over ? 'from the family' : 'so far'}` : !sure ? down ? 'Could not load' : 'Loading' : App.over ? 'Everything we shared' : 'Everything shared so far'; App.count = all.length; App.run('count', all.length, sure, down); }
 /* The count drives the shared goals. `sure` is false until the sheet has answered. */
-let sure = false;
 const key = l => l.map(w => w.id + (w.can ? '+' : '')).join();
 async function load(quiet) {
   if (loading || busy) return;
@@ -337,7 +370,7 @@ async function load(quiet) {
   const before = all, asked = performance.now(); if (!quiet && !all.length) draw();
   let next = null; const was = sure;
   try { next = await Store.list(); } catch (e) { failed = true; }
-  loading = false; if (next) sure = true;
+  loading = false; down = !next; if (next) sure = true; else showCount();
   if (next && (want.size || asked < heartsAt)) for (const w of next) { const o = find(w.id); if (o && w.hearts !== null) w.hearts = o.hearts ?? w.hearts; }
   else if (next) for (const w of next) { const o = find(w.id); if (o) o.hearts = w.hearts; }
   if (next) paintHearts();
@@ -361,5 +394,6 @@ $('fresh').onclick = () => { $('fresh').hidden = true; draw(); App.focusOn(App.h
 showCount();
 const begin = setInterval(() => { if (!App.ready) return; clearInterval(begin); dress(); load(true); }, 200);
 setInterval(() => { if (App.ready && !document.hidden && Store.open) load(true); }, 45000);
+addEventListener('online', () => { if (App.ready && Store.open) load(true); });
 document.addEventListener('visibilitychange', () => { if (App.ready && !document.hidden && Store.open) load(true); });
 }

@@ -39,6 +39,15 @@ The preview an app like WhatsApp shows for the site's address follows the occasi
 
 To see a change of page before its day, move the clock of a test browser.
 
+## Getting wishes written, delivered and found
+
+Keep these for a new occasion too:
+
+- The walkthrough ends on leaving a wish. Its words are in `js/tour.js`.
+- "Tell <name>" shares a short note with the link. The note is in `tellThem` in `js/wishes.js`: change "New Year wish" for each occasion.
+- `js/names.js` decides whose wish is whose. It ignores titles such as Pu and Pi; add others to its list.
+- The close-up and the writing each add a step to the browser history, so the phone's Back button closes them and stays on the site.
+
 ## Keeping it usable for everyone
 
 Keep these when changing a page or copying it for a new occasion:
