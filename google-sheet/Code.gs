@@ -8,13 +8,16 @@
      Taking wishes  untick it to pause new wishes and hearts at once. Everything already there can still be read.
    A change there reaches the site within about a minute. A new occasion needs a new row, and nothing else here.
    Every occasion has its own tab, which appears by itself when its first wish arrives:
-   "new-year-2027" is kept in the tab "New Year 2027". Please don't rename the tabs.
+   "new-year-2027" is kept in the tab "New Year 2027". The script remembers each tab, so it still finds one that was renamed.
+   If a tab that was in use is deleted, the site says the wishes did not load and phones keep the copies they have.
+   Bring the tab back with File > Version history. If it was deleted on purpose, run forgetDeletedTabs once.
    The sheet itself stays private. To remove a wish, delete its row.
    The Key column lets the phone that sent a wish delete it again. The site never shows it.
    Hearts is how many people loved a wish. Heart keys lets each phone give one heart, and take it back. */
 const FIRST = 'christmas-2026', FIRST_TAB = 'Wishes';   // Christmas 2026 began in a tab called Wishes, which is renamed the first time this runs
 const LIST_TAB = 'Occasions', LIST_HEAD = ['Occasion', 'Last day', 'Taking wishes'];
 const LIST = [['family-2027', '', true], ['new-year-2027', '2027-01-02', true], ['christmas-2026', '2026-12-26', true]];   // used until setup has made the tab
+const GONE = 'The tab of this occasion is gone';
 const HEAD = ['When', 'From', 'For', 'Wish', 'ID', 'Key', 'Hearts', 'Heart keys'];
 const MOST = 1000;          // how many wishes the site shows
 const PER_MINUTE = 30, PER_HOUR = 150;      // more than this is treated as spam
@@ -60,12 +63,14 @@ function eventOf(name) {
 }
 function titleOf(event) { return event.split('-').map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1); }).join(' '); }
 
-/* The tab of an occasion. Without `make`, null when there is none yet. */
+/* The tab of an occasion. Without `make`, null when there has never been one.
+   A tab that was in use and is gone is an error, so it is never taken for an occasion without wishes. */
 function tab(event, make) {
-  const book = SpreadsheetApp.getActive(), title = titleOf(event);
-  let s = book.getSheetByName(title);
+  const book = SpreadsheetApp.getActive(), title = titleOf(event), props = PropertiesService.getScriptProperties(), known = props.getProperty('tab ' + event);
+  let s = known && book.getSheets().find(function (t) { return String(t.getSheetId()) === known; }) || book.getSheetByName(title);
   if (!s && event === FIRST) { s = book.getSheetByName(FIRST_TAB); if (s) s.setName(title); }
   if (!s) {
+    if (known) throw new Error(GONE);
     if (!make) return null;
     s = book.insertSheet(title, 0);
     s.appendRow(HEAD);
@@ -73,7 +78,15 @@ function tab(event, make) {
     s.getRange('A1:H1').setFontWeight('bold');
     s.setColumnWidth(4, 420);
   }
+  if (String(s.getSheetId()) !== known) props.setProperty('tab ' + event, String(s.getSheetId()));
   return s;
+}
+function failed(x) { return send({ ok: false, why: x && x.message === GONE ? 'tab' : 'error' }); }
+
+/* Run this from the editor only after deleting an occasion's tab on purpose. The occasion then starts again with an empty tab. */
+function forgetDeletedTabs() {
+  const props = PropertiesService.getScriptProperties(), all = props.getProperties(), ids = SpreadsheetApp.getActive().getSheets().map(function (t) { return String(t.getSheetId()); });
+  Object.keys(all).forEach(function (k) { if (k.indexOf('tab ') === 0 && ids.indexOf(all[k]) < 0) props.deleteProperty(k); });
 }
 
 function doGet(e) {
@@ -90,7 +103,7 @@ function doGet(e) {
     const out = JSON.stringify({ ok: true, event: event, wishes: wishes });
     try { cache.put('list ' + event, out, 20); } catch (e) {}      // too long to keep: read the sheet each time
     return send(out);
-  } catch (e) { return send({ ok: false, why: 'error' }); }
+  } catch (e) { return failed(e); }
 }
 
 function doPost(e) {
@@ -125,7 +138,7 @@ function doPost(e) {
     SpreadsheetApp.flush();
     cache.remove('list ' + event);
     return send({ ok: true, event: event, wish: { id: id, at: at.getTime(), from: from, to: to, text: text, can: !!key, hearts: 0 } });
-  } catch (x) { return send({ ok: false, why: 'error' }); }
+  } catch (x) { return failed(x); }
   finally { lock.releaseLock(); }
 }
 
@@ -145,7 +158,7 @@ function remove(event, id, key) {
       CacheService.getScriptCache().remove('list ' + event);
     }
     return send({ ok: true, event: event });                          // already gone counts as deleted
-  } catch (x) { return send({ ok: false, why: 'error' }); }
+  } catch (x) { return failed(x); }
   finally { lock.releaseLock(); }
 }
 
@@ -170,7 +183,7 @@ function heart(event, id, key, on) {
       cache.remove('list ' + event);
     }
     return send({ ok: true, event: event, hearts: keys.length });
-  } catch (x) { return send({ ok: false, why: 'error' }); }
+  } catch (x) { return failed(x); }
   finally { lock.releaseLock(); }
 }
 
