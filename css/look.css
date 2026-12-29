@@ -1,0 +1,24 @@
+/* Dusk plum and copper. The colours of this page, in the dark theme and then in the light one. js/look.js has the colours of the scene and pictures. */
+:root{
+  color-scheme:dark;
+  --bg:#41263f;--bg2:#150a17;--ink:#f5f1e9;--soft:#d3c0cd;
+  --card:#2c182e;--glass:#2e1a31eb;--line:#5b3f59;--field:#1c0e1e;
+  --gold:#e0ab86;--mark:#ebbd9b;--bad:#ffb4a6;--shadow:#0007;
+  --heart:#ff8a76;
+  --cta:linear-gradient(120deg,#f3c9a8,#c98560);--oncta:#2b142a;
+  --edge:#94748f;
+  /* The loading screen, which is always dark */
+  --load-glow:#532f4d;--load-edge:#150a17;--hair:#e0ab86;
+  /* The button Leave a wish, and the ring and shade of the walkthrough */
+  --ring:#e0ab8688;--dim:#0a040cb8;--main-icon:#2b142a;--main-small:#3a2036;
+  /* A wrapped wish */
+  --paper1:#7a4568;--paper2:#4a2445;--paper3:#2a1230;--note:#2d1730;--note-soft:#6a5267;
+  /* The sky of lanterns, and the picture of a wish */
+  --dusk-glow:#63315a55;--dusk1:#0c050e;--dusk2:#1d0f20;--dusk3:#3a1d38;--veil:#0c050ee6;--veil-out:#0c050e00;--lan-soft:#d9c8d3;--pic-back:#2c182e;
+}
+:root[data-theme=light]{
+  color-scheme:light;
+  --bg:#fdf9f6;--bg2:#eaddd9;--ink:#2d1730;--soft:#6a5267;
+  --card:#ffffff;--glass:#fffffff0;--line:#dcc9c5;--field:#fdf9f6;
+  --edge:#9a7f7c;--gold:#96502c;--heart:#b3273a;--mark:#833f1e;--bad:#a11d2b;--shadow:#2d17301f;
+}

@@ -1,5 +1,6 @@
 /* Wish lanterns: each wish rises through the night as a lit paper lantern. Tap one to read it, drag to move them along. */
 {
+const WORD = window.SITE.words;
 const $ = id => document.getElementById(id), body = document.body, sky = $('lanterns'), near = $('near'), far = $('far'), box = $('open-lantern');
 const { hooks, D, reduced } = App;
 let cols = [], back = [], order = [], turn = 0, paused = false, drag = null, moved = 0, glide = 0, lift = 0, then = 0, painted = false;
@@ -18,7 +19,7 @@ function load(l, id) {
   const w = id && wishOf(id); l.id = w ? id : null; l.el.hidden = !w; if (!w) return;
   const who = w.to || 'Everyone', name = l.el.lastChild;
   name.lastChild.textContent = who; name.style.setProperty('--n', Math.max(13, Math.min(22, l.s * .63 / widest(who))) + 'px');
-  l.el.setAttribute('aria-label', `Message for ${who}, from ${w.from}`);
+  l.el.setAttribute('aria-label', `${WORD.one[0].toUpperCase() + WORD.one.slice(1)} for ${who}, from ${w.from}`);
 }
 function build() {
   if (!painted) { painted = true; [[1, [44, 20]], [2, [30, 26]], [3, [66, 22]]].forEach(([s, hue]) => sky.style.setProperty('--paper' + s, `url(${window.lanternPaper(s, hue).toDataURL()})`)); }
@@ -51,7 +52,7 @@ function build() {
 }
 function tell() {
   const n = App.wishes.all().length;
-  $('lan-tell').textContent = n ? 'Tap a lantern to read its message' : 'The sky is waiting for the first message';
+  $('lan-tell').textContent = n ? 'Tap a lantern to read its ' + WORD.one : 'The sky is waiting for the first ' + WORD.one;
 }
 function draw(t) {
   const H = innerHeight, still = reduced();

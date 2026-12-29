@@ -1,5 +1,6 @@
 /* The wish form, the named lantern that lights up when a wish is sent, and reading the wishes. */
 {
+const W = window.SITE.words, Many = W.many[0].toUpperCase() + W.many.slice(1), AT = document.documentElement.dataset.at;   // what this page calls a wish
 const $ = id => document.getElementById(id), body = document.body, deck = $('deck');
 const { hooks, D, reduced } = App;
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
@@ -38,7 +39,7 @@ function check() {
   const bad = {
     from: !w.from ? 'Enter your first name.' : contact(w.from) ? 'Use only your first name here.' : '',
     to: toAll() ? '' : !w.to ? 'Enter their first name, or choose Everyone.' : contact(w.to) ? 'Use only their first name here.' : '',
-    text: !w.text ? 'Write your message.' : contact(w.text) ? 'Take out the phone number, email or link. Anyone can read this.' : '',
+    text: !w.text ? `Write your ${W.one}.` : contact(w.text) ? 'Take out the phone number, email or link. Anyone can read this.' : '',
   };
   for (const k in bad) say(k, bad[k]);
   const first = Object.keys(bad).find(k => bad[k]);
@@ -47,13 +48,13 @@ function check() {
 }
 const newId = () => crypto.randomUUID?.() || Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
 let busy = false;
-function sending(on) { busy = on; $('send').disabled = on; $('send').textContent = on ? 'Sending' : 'Send the message'; }
+function sending(on) { busy = on; $('send').disabled = on; $('send').textContent = on ? 'Sending' : `Send the ${W.one}`; }
 form.addEventListener('submit', async e => {
   e.preventDefault();
   if (busy) return;
   $('send-err').textContent = '';
   const w = check(); if (!w) return;
-  if (!Store.open) { $('send-err').textContent = 'Messages are not open yet. Your words are kept on this phone, so try again soon.'; return; }
+  if (!Store.open) { $('send-err').textContent = Many + ' are not open yet. Your words are kept on this phone, so try again soon.'; return; }
   document.activeElement?.blur();
   sending(true);
   try {
@@ -66,16 +67,16 @@ form.addEventListener('submit', async e => {
     if (App.scene) { waiting = saved; if (App.view === 'wish') App.open('home'); else setTimeout(showWaiting, 1700); }
     else { $('sent-for').textContent = w.to ? `For ${w.to}, from ${w.from}.` : `For everyone, from ${w.from}.`; $('sent-tell').textContent = tellName(saved); $('sent-tell').onclick = () => tellThem(saved, $('sent-tell')); flip(true); }
   } catch (err) {
-    $('send-err').textContent = err.why === 'event' ? 'Messages are not open yet. Your words are kept on this phone, so try again soon.' : err.why === 'closed' ? 'New messages are paused just now. Your words are kept on this phone, so try again later.' : err.why === 'busy' ? 'Many messages are arriving at once. Yours is still here, so please try again in a minute.' : navigator.onLine ? 'Your message was not sent. Your words are still here, so please try again.' : 'You are offline. Your words are kept here, so send them when you are back online.';
+    $('send-err').textContent = err.why === 'event' ? Many + ' are not open yet. Your words are kept on this phone, so try again soon.' : err.why === 'closed' ? `New ${W.many} are paused just now. Your words are kept on this phone, so try again later.` : err.why === 'busy' ? `Many ${W.many} are arriving at once. Yours is still here, so please try again in a minute.` : navigator.onLine ? `Your ${W.one} was not sent. Your words are still here, so please try again.` : 'You are offline. Your words are kept here, so send them when you are back online.';
   }
   sending(false);
   if ($('send-err').textContent && App.view === 'wish') App.focusOn($('send'));
 });
 function flip(sent) { form.hidden = sent; $('sent').hidden = !sent; $('wish').scrollTop = 0; if (sent) App.focusOn($('sent').querySelector('h2')); }
-/* A note to send in any chat app, so the person knows a message is waiting. The link opens this occasion, also after it has become a memory. */
+/* A note to send in any chat app, so the person knows a wish is waiting. The link opens this occasion, also after it has become a memory. */
 const tellName = w => w.to ? `Tell ${w.to}` : 'Tell the family';
 async function tellThem(w, b) {
-  const url = new URL('./', location.href).href, text = w.to ? `${w.to}, I left you a message. Open the link and tap “Find mine” to read it.` : 'I left a message for all of us. Open the link to read it.';
+  const url = new URL('./', location.href).href, text = w.to ? `${w.to}, I left you ${W.mine}. Open the link and tap “Find mine” to read it.` : `I left ${W.mine} for all of us. Open the link to read it.`;
   try {
     if (navigator.share) return await navigator.share({ text, url });
     await navigator.clipboard.writeText(`${text} ${url}`); b.textContent = 'Copied, now paste it in a chat';
@@ -98,7 +99,7 @@ function reveal(w) {
     .add(() => { App.fanfare(); s.burst(innerWidth / 2, innerHeight / 2); }, D(1.5))
     .to(k.on, { value: 1, duration: D(1.3), ease: 'power1.inOut' }, D(1.4))
     .to(s.U.uFlash, { value: .8, duration: D(.6) }, D(1.5)).to(s.U.uFlash, { value: 0, duration: D(1.6) }, '>');
-  tag(`${w.from}, your lantern is in the sky`, () => readOne(w), 20000, `Your message was sent. ${w.from}, your lantern is in the sky`, w); App.focusOn($('tag'));
+  tag(`${w.from}, your lantern is in the sky`, () => readOne(w), 20000, `Your ${W.one} was sent. ${w.from}, your lantern is in the sky`, w); App.focusOn($('tag'));
   const back = () => {
     clearTimeout(homeTimer); hooks['zoomed-out'].splice(hooks['zoomed-out'].indexOf(back), 1);
     t.kill(); k.on.value = 1; s.U.uFlash.value = 0;
@@ -107,9 +108,9 @@ function reveal(w) {
   hooks['zoomed-out'].push(back);
   t.add(() => { homeTimer = setTimeout(() => { if (s.hold) App.setMode(''); }, 3500); });   // touching the scene cancels this
 }
-/* The small button that names a message, under the cross. After sending, a second one above it tells the person. */
+/* The small button that names a wish, under the cross. After sending, a second one above it tells the person. */
 let tagTimer;
-/* It stays while a keyboard is on it, and with `ms` 0 until it is used or the page changes. `aloud` is what a screen reader hears. `sent` is the message just sent. */
+/* It stays while a keyboard is on it, and with `ms` 0 until it is used or the page changes. `aloud` is what a screen reader hears. `sent` is the wish just sent. */
 function tag(text, act, ms = 20000, aloud = text, sent = null) {
   clearTimeout(tagTimer);
   $('tag').textContent = text; App.say(aloud);
@@ -136,7 +137,7 @@ function hideTag() {
   if (onTag() && App.view === 'home') { document.activeElement.blur(); App.focusOn(App.haven()); }
   gsap.to($('tag'), { autoAlpha: 0, y: 16, duration: D(.4), overwrite: true }); gsap.to($('tell-them'), { autoAlpha: 0, duration: D(.4), overwrite: true });
 }
-hooks.lantern.push(name => { const w = all.find(x => same(x.from, name)); if (w) tag(`Read ${name}’s message`, () => readOne(w)); });
+hooks.lantern.push(name => { const w = all.find(x => same(x.from, name)); if (w) tag(`Read ${name}’s ${W.one}`, () => readOne(w)); });
 hooks.open.push(name => { hideTag(); if (name === 'wish') flip(false); });
 hooks.settle.push(name => {
   if (name === 'home') showWaiting();
@@ -200,9 +201,9 @@ $('del-yes').onclick = async () => {
     await Store.remove(w.id);
     all = all.filter(x => x.id !== w.id); showCount(); dress();
     if ($('del').open) $('del').close();
-    $('open-lantern').close(); draw(); App.say('Your message was deleted');
+    $('open-lantern').close(); draw(); App.say(`Your ${W.one} was deleted`);
   } catch (e) {
-    $('del-err').textContent = !navigator.onLine ? 'You are offline. Try again when you are back online.' : e.why === 'key' ? 'This phone can no longer delete that message. Ask the person who shared this site to remove it.' : 'It was not deleted. Please try again.';
+    $('del-err').textContent = !navigator.onLine ? 'You are offline. Try again when you are back online.' : e.why === 'key' ? `This phone can no longer delete that ${W.one}. Ask the person who shared this site to remove it.` : 'It was not deleted. Please try again.';
     $('del-yes').disabled = false; $('del-yes').textContent = 'Try again';
   }
 };
@@ -219,8 +220,8 @@ function paintHeart(box) {
     b.hidden = w.hearts === null || mine && !n;        // hidden until the sheet can keep hearts
     b.disabled = mine; b.classList.toggle('on', on || mine);
     b.lastChild.textContent = n || '';
-    if (mine) { b.removeAttribute('aria-pressed'); b.setAttribute('aria-label', `${many(n)} on your message`); }
-    else { b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', n ? `Love this message. ${many(n)}` : 'Love this message'); }
+    if (mine) { b.removeAttribute('aria-pressed'); b.setAttribute('aria-label', `${many(n)} on your ${W.one}`); }
+    else { b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', n ? `Love this ${W.one}. ${many(n)}` : `Love this ${W.one}`); }
     b.closest('.card').style.setProperty('--love', b.hidden ? 0 : Math.min(1, n / 6 + (n ? .25 : 0)));
   }
 }
@@ -240,7 +241,7 @@ async function love(id, b) {
       sent = want.get(id);
       const n = await Store.heart(id, sent), w = find(id); if (w) w.hearts = n;
     }
-  } catch (e) { App.cheer(e.why === 'gone' ? 'That message was taken down' : 'Your heart was not sent', e.why === 'gone' ? '' : navigator.onLine ? 'Please try again in a minute' : 'You are offline', 3500); }
+  } catch (e) { App.cheer(e.why === 'gone' ? `That ${W.one} was taken down` : 'Your heart was not sent', e.why === 'gone' ? '' : navigator.onLine ? 'Please try again in a minute' : 'You are offline', 3500); }
   want.delete(id); heartsAt = performance.now(); paintHearts();
 }
 /* On the home page, tell the sender when their wishes were loved */
@@ -251,7 +252,7 @@ function heartsWaiting() {
   if (!fresh.length) return false;
   const n = fresh.reduce((s, w) => s + w.hearts - (seen[w.id] || 0), 0);
   store.set('puletkhonehsonlepah-hearts-' + window.SITE.event, JSON.stringify(Object.fromEntries(mine.map(w => [w.id, w.hearts]))));
-  tag(`Your ${fresh.length === 1 ? 'message' : 'messages'} got ${many(n)}`, () => readOne(fresh[0]), 0);
+  tag(`Your ${fresh.length === 1 ? W.one : W.many} got ${many(n)}`, () => readOne(fresh[0]), 0);
   return true;
 }
 App.wishes = { all: () => all, card: w => make(w, true) };
@@ -268,7 +269,7 @@ function acts(w) {
   if (App.shareCard) put('text', 'Share', () => App.shareCard(w));
   if (Store.mine(w)) {
     const t = put('text', tellName(w), () => tellThem(w, t));
-    put('text last', 'Delete', () => askDelete(w)).setAttribute('aria-label', 'Delete my message');
+    put('text last', 'Delete', () => askDelete(w)).setAttribute('aria-label', 'Delete my ' + W.one);
   }
   return row;
 }
@@ -300,9 +301,9 @@ function draw(keep) {
   $('empty').hidden = !none; deck.hidden = none; $('deckbar').hidden = none;
   if (none) {
     const [h, p, b] = $('empty').children;
-    h.textContent = q ? `No messages for ${q} yet` : failed ? 'The messages did not load' : loading ? 'Loading the messages' : 'No messages yet';
-    p.textContent = near.length ? `Did you mean ${near.length > 1 ? 'one of the names' : 'the name'} above?` : q && everyone.length ? 'What is written for everyone is for you too.' : q ? 'Check the spelling, or be the first to write one.' : failed ? 'Check your internet connection, then try again.' : loading ? '' : 'Be the first to send up a lantern.';
-    b.textContent = failed && !q ? 'Try again' : 'Leave a message'; b.hidden = loading && !q;
+    h.textContent = q ? `No ${W.many} for ${q} yet` : failed ? `The ${W.many} did not load` : loading ? 'Loading the ' + W.many : `No ${W.many} yet`;
+    p.textContent = near.length ? `Did you mean ${near.length > 1 ? 'one of the names' : 'the name'} above?` : q && everyone.length ? 'What is written for everyone is for you too.' : q ? App.over ? 'Check the spelling.' : 'Check the spelling, or be the first to write one.' : failed ? 'Check your internet connection, then try again.' : loading || App.over ? '' : 'Be the first to send up a lantern.';
+    b.textContent = failed && !q ? 'Try again' : 'Leave a ' + W.one; b.hidden = loading && !q;
     b.onclick = () => failed && !q ? load() : App.open('wish');
   }
   $('wishes').classList.toggle('list', list);
@@ -367,8 +368,8 @@ addEventListener('resize', () => { if (App.view === 'wishes' && !list) go(index,
 
 /* ---------- loading, and new wishes while the page is open ---------- */
 let sure = false, loading = false, down = false;                    // down: the last try did not get through
-function showCount() { $('count').textContent = all.length ? `${all.length} ${all.length === 1 ? 'message' : 'messages'}` : !sure ? down ? 'Could not load' : 'Loading' : 'Everything shared so far'; App.count = all.length; App.run('count', all.length, sure, down); }
-/* `sure` is false until the sheet has answered. */
+function showCount() { $('count').textContent = all.length ? `${all.length} ${all.length === 1 ? W.one : W.many}${App.over ? ' from the family' : AT ? ' so far' : ''}` : !sure ? down ? 'Could not load' : 'Loading' : App.over ? 'Everything we shared' : 'Everything shared so far'; App.count = all.length; App.run('count', all.length, sure, down); }
+/* The count drives the shared goals. `sure` is false until the sheet has answered. */
 const key = l => l.map(w => w.id + (w.can ? '+' : '')).join();
 async function load(quiet) {
   if (loading || busy) return;
@@ -387,14 +388,14 @@ async function load(quiet) {
   all = next; showCount(); dress(); heartsWaiting() || giftsWaiting() || arrivals(live);
   if (App.view !== 'wishes') return;
   if (!quiet || !shown.length || !fresh) return draw(true);
-  $('fresh').hidden = false; $('fresh').textContent = fresh === 1 ? 'Show 1 new message' : `Show ${fresh} new messages`;
+  $('fresh').hidden = false; $('fresh').textContent = fresh === 1 ? 'Show 1 new ' + W.one : `Show ${fresh} new ${W.many}`;
 }
 /* Wishes that came in while this page was open: each one's lantern rises off the lake, one after another */
 function arrivals(list) {
   if (!list.length || App.view !== 'home' || document.hidden || body.classList.contains('free') || body.classList.contains('finale') || body.classList.contains('touring')) return;
   const come = list.slice(0, 5).reverse();
   come.forEach((w, i) => gsap.delayedCall(i * 1.6, () => { if (App.view === 'home' && !App.scene?.hold && App.scene?.arrive(w.from.trim())) App.chime?.(3 + i); }));
-  const w = list[0]; tag(list.length === 1 ? `A new message from ${w.from}` : `${list.length} new messages`, () => list.length === 1 ? readOne(w) : (filter(''), App.open('wishes')), 30000);
+  const w = list[0]; tag(list.length === 1 ? `A new ${W.one} from ${w.from}` : `${list.length} new ${W.many}`, () => list.length === 1 ? readOne(w) : (filter(''), App.open('wishes')), 30000);
 }
 $('fresh').onclick = () => { $('fresh').hidden = true; draw(); App.focusOn(App.haven()); };
 showCount();

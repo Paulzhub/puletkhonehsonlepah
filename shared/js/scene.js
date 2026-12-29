@@ -4,7 +4,7 @@
    Shared goals add to it: light behind the cross, five great stars (sunrise rays by day), a lit path, valley lamps, northern lights and fireworks.
    Everything on the page works without this file. */
 window.makeScene = function (canvas, reduced) {
-  const T = window.THREE;
+  const T = window.THREE, L = window.LOOK.scene;       // the colours of this page, from its own js/look.js
   const CAM = 14, FOV = 45, FALL = 16;
   const CROSS = { beam: 2.75, span: 2.1, top: 5, foot: -2.75, w: .225, fall: .055, shore: -1.50 }, FRAME = { top: 5.35, foot: -4.5, half: 2.7 };   // in the scene's own units; FRAME is what must fit on the home page
   const small = Math.min(innerWidth, innerHeight) < 600;
@@ -117,7 +117,7 @@ window.makeScene = function (canvas, reduced) {
           }
         }
         if(uNight<.99){                                                             // by day, a cooler sky above and five great rays from the sunrise
-          float day=1.-uNight, top=smoothstep(-.8,6.,q.y)*.46*day; o=vec4(vec3(.66,.58,.78)*top,top)+o*(1.-top);
+          float day=1.-uNight, top=smoothstep(-.8,6.,q.y)*.46*day; o=vec4(vec3(${L.skyTop})*top,top)+o*(1.-top);
           vec2 r=p-vec2(0.,${CROSS.beam.toFixed(2)}); float an=atan(r.x,r.y), l=length(r), ray=0.;
           for(int i=0;i<5;i++){ float k=float(i), a0=(k-2.)*.60+.05*sin(uTime*.05+k*2.), wd=.075+.022*mod(k*3.,2.); float da=an-a0; ray+=exp(-da*da/(wd*wd))*(.16*uStar+.84*uDone[i])*(.85+.15*sin(uTime*.23+k*1.9)); }
           float thin=.5+.5*sin(an*31.+uTime*.03)*sin(an*17.-uTime*.04); ray=(ray*.62+thin*.16*(.3+uStar))*exp(-l*.17)*smoothstep(.2,1.6,l)*day*(.72+.4*tw.r);
@@ -126,7 +126,7 @@ window.makeScene = function (canvas, reduced) {
         if(uRich>.5){
         vec2 cl=vec2(q.x-eye.x*.9+uPan.x,q.y)*vec2(.045,.17); float cd=tap(cl+vec2(uTime*.0021,0.)).r*.62+tap(cl*2.3+vec2(uTime*.0034,.37)).g*.38;   // thin moving cloud
         float veil=smoothstep(.50,.86,cd)*smoothstep(-1.6,.4,q.y)*smoothstep(9.,3.,q.y)*mix(.60,.26,uNight);
-        vec3 cc=mix(vec3(1.,.97,.93),vec3(.105,.130,.215),uNight)+vec3(.50,.32,.17)*exp(-dot(p-vec2(0.,${CROSS.beam.toFixed(2)}),p-vec2(0.,${CROSS.beam.toFixed(2)}))*.10)*uNight*(.35+.65*uStar)*.42+fire*mix(.08,.30,uNight);
+        vec3 cc=mix(vec3(1.,.97,.93),vec3(${L.cloud}),uNight)+vec3(.50,.32,.17)*exp(-dot(p-vec2(0.,${CROSS.beam.toFixed(2)}),p-vec2(0.,${CROSS.beam.toFixed(2)}))*.10)*uNight*(.35+.65*uStar)*.42+fire*mix(.08,.30,uNight);
         o=vec4(cc*veil,veil)+o*(1.-veil);
         }
       }
@@ -138,26 +138,26 @@ window.makeScene = function (canvas, reduced) {
       o+=vec4(fire*mix(.035,.20,uNight),0.);
       // the first light low in the sky
       float low=exp(-max(q.y+1.7,0.)*.62)*max(exp(-pow(abs(circle(q.x+uPan.x)),2.)*.022),.42*min(1.,abs(uPan.x)));
-      vec3 dawn=mix(vec3(.99,.68,.54),vec3(.74,.36,.27),uNight); float da=low*mix(.62,.50,uNight)*(1.+uStar*.25);
+      vec3 dawn=mix(vec3(${L.dawn}),vec3(${L.dawnNight}),uNight); float da=low*mix(.62,.50,uNight)*(1.+uStar*.25);
       o=vec4(dawn*da,da*mix(.85,.45,uNight))+o*(1.-da*.6);
       if(uSmoke>.5) for(int i=0;i<${SHELLS};i++){                                    // smoke hangs where a firework opened, and the next one lights it
         vec4 z=uShell[i]; if(z.w<.15||z.w>6.5) continue; vec2 c0=vec2(z.x+.09*z.w,z.y-.05*z.w), dd=(w-c0)/(.45+.85*uHue[i].w*(1.-exp(-z.w*1.3)));
         float puff=exp(-dot(dd,dd)*1.7)*smoothstep(.15,.9,z.w)*exp(-z.w*.36)*smoothstep(.26,.74,tap((w-c0)*.13+z.xy*.31+vec2(0.,-z.w*.004)).r)*.85;
-        o=vec4((mix(vec3(.80,.79,.78),vec3(.140,.100,.135),uNight)+fire*.8+uHue[i].rgb*exp(-z.w*1.5)*.30)*puff,puff)+o*(1.-puff);
+        o=vec4((mix(vec3(.80,.79,.78),vec3(${L.smoke}),uNight)+fire*.8+uHue[i].rgb*exp(-z.w*1.5)*.30)*puff,puff)+o*(1.-puff);
       }
       float under=${CROSS.shore.toFixed(2)}-q.y;                                             // how far below the shore of the lake
       if(under<px*2.){
       // three ridges, each nearer and darker, with mist lying between them
       for(int i=0;i<3;i++){
         float k=float(i); if(q.y>.02-.33*k) continue; vec2 q0=q-eye*(.80-.22*k), q=q0+vec2(uPan.x,0.); float turn=circle(q.x); float tall=.075+.060*k, wood=smoothstep(.30,.62,n1(q.x*(.8+.35*k)+k*7.+2.)), top=-1.45-.275*k+round1(turn,k*17.3+4.,.30+.10*k)*(1.25-.20*k)-.20*smoothstep(3.,0.,abs(turn))*k+(wood*.8+.2)*tall*max(pine(q.x*(21.-6.*k)),.85*pine(q.x*(28.7-8.*k)+.5)), a=smoothstep(-px,px,top-q.y), deep=top-q.y;
-        vec3 night=mix(vec3(.200,.115,.200),vec3(.072,.034,.078),k*.5), day=mix(vec3(.80,.72,.78),vec3(.52,.41,.53),k*.5);
+        vec3 night=mix(vec3(${L.hillNight}),vec3(${L.hillNightFar}),k*.5), day=mix(vec3(${L.hillDay}),vec3(${L.hillDayFar}),k*.5);
         vec3 s=mix(day,night,uNight); float haze=smoothstep(0.,.95,deep)*(.62-.12*k)*(.8+.4*noise(vec2(q.x*.7+uTime*.012,q.y*2.+k)));
-        s=mix(s,mix(vec3(.93,.90,.87),vec3(.270,.160,.235),uNight),haze);
+        s=mix(s,mix(vec3(.93,.90,.87),vec3(${L.hazeNight}),uNight),haze);
         if(a>0.){ vec2 sl=vec2(q.x*.17-q.y*.16*(k-.8)+k*.3,q.y*.34+k*.2); float lean=tap(sl+vec2(clamp(-q0.x,-1.,1.)*.014,.017)).r-tap(sl-vec2(0.,.006)).r;   // slopes that face the light, and folds that do not
         s*=1.+clamp(lean*mix(1.7,4.4,uNight)*(1.+.3*k),-.36,mix(.16,.42,uNight)); s*=1.-.30*(wood*.7+.3)*smoothstep(tall*2.4,0.,deep)*(.4+.6*k*.5)-.22*(tap(q*vec2(.62,1.7)*(1.4-.3*k)).g-.5)*(.4+.3*k); }
         s+=vec3(.55,.34,.14)*exp(-max(deep,0.)*7.)*low*.34*mix(.4,1.,uNight);              // the ridge catches the light behind it
         s+=fire*(.10+.34*exp(-max(deep,0.)*3.5))*mix(.35,1.,uNight);
-        if(uRich>.5){ float drift=tap(vec2(q.x*.055+uTime*(.0035+.0016*k)+k*.37,q.y*.16+k*.21)).r; float mist=smoothstep(.36,.80,drift)*exp(-(deep-.34)*(deep-.34)*11.)*mix(.66,.30,uNight); s=mix(s,mix(vec3(1.,.965,.92),vec3(.20,.215,.31),uNight)+fire*.15,mist); }
+        if(uRich>.5){ float drift=tap(vec2(q.x*.055+uTime*(.0035+.0016*k)+k*.37,q.y*.16+k*.21)).r; float mist=smoothstep(.36,.80,drift)*exp(-(deep-.34)*(deep-.34)*11.)*mix(.66,.30,uNight); s=mix(s,mix(vec3(1.,.965,.92),vec3(${L.mistNight}),uNight)+fire*.15,mist); }
         o=mix(o,vec4(s,1.),a);
         if(i>0){                                                                    // lamps of homes in the valley
           vec2 e=q*vec2(7.5,11.)+k*31.,ec=floor(e),ef=fract(e)-.5; float r=hash(ec+k),near=smoothstep(.42,.75,noise(ec*.16+k*5.));
@@ -174,8 +174,8 @@ window.makeScene = function (canvas, reduced) {
         float w1=noise(vec2(sx*(.9+z*.16),under*6.5+z*2.3+uTime*.42))+noise(vec2(sx*(2.1+z*.4)+uTime*.16,under*13.+z*5.1-uTime*.58))-1., w2=noise(vec2(sx*(1.5+z*.25)-7.,under*9.+z*3.7+uTime*.5))-.5, ring=0.;
         for(int i=0;i<3;i++) if(uRing[i].z<5.){ float l=length(vec2(q.x-uRing[i].x,(q.y-uRing[i].y)*3.6)); l=(l-uRing[i].z*.42)*7.; ring+=exp(-l*l)*exp(-uRing[i].z*.8); }
         vec3 seen=vec3(0.);
-        for(int i=0;i<3;i++){ if(i>0&&uRich<.5){ seen*=.90/.42; break; } float up=under*(2.3+.35*float(i))+w1*(.03+.26*under/(1.+under*1.4))+ring*.25+.02; vec2 uv=v*.5+.5+.5*vec2(w2*(.02+.10*under/(1.+under)),up+under)*uScale/(zz*uHalf); vec4 r=texture2D(uPrev,min(uv,.995))*uPrevOn*smoothstep(1.,.70,uv.y); seen+=(r.rgb+mix(vec3(.95,.90,.90),vec3(.17,.095,.165),uNight)*(1.-r.a))*(.42-.12*float(i)); }
-        vec3 deepc=mix(vec3(.55,.46,.56),vec3(.050,.026,.058),uNight); vec3 lake=mix(deepc,seen/.90,mix(.80,.88,uNight)-.10*smoothstep(0.,1.6,under));
+        for(int i=0;i<3;i++){ if(i>0&&uRich<.5){ seen*=.90/.42; break; } float up=under*(2.3+.35*float(i))+w1*(.03+.26*under/(1.+under*1.4))+ring*.25+.02; vec2 uv=v*.5+.5+.5*vec2(w2*(.02+.10*under/(1.+under)),up+under)*uScale/(zz*uHalf); vec4 r=texture2D(uPrev,min(uv,.995))*uPrevOn*smoothstep(1.,.70,uv.y); seen+=(r.rgb+mix(vec3(${L.mirrorDay}),vec3(${L.mirrorNight}),uNight)*(1.-r.a))*(.42-.12*float(i)); }
+        vec3 deepc=mix(vec3(${L.lakeDay}),vec3(${L.lakeNight}),uNight); vec3 lake=mix(deepc,seen/.90,mix(.80,.88,uNight)-.10*smoothstep(0.,1.6,under));
         lake*=1.+.16*w1; lake+=vec3(1.,.80,.48)*(ring*.50*mix(.5,1.,uNight)+low*exp(-under*16.)*.10);
         lake=mix(lake,mix(vec3(1.,.97,.92),deepc*3.2,uNight),exp(-under*13.)*.30);     // a thin mist along the far shore
         o=mix(o,vec4(lake,1.),smoothstep(-px,px,under));
@@ -195,7 +195,7 @@ window.makeScene = function (canvas, reduced) {
         vec2 h=vec2(noise(vec2(x.x*34.+p.y*9.+37.,p.y*13.))*.6+noise(vec2(x.x*90.+37.,p.y*30.))*.4,noise(vec2(x.y*34.+p.y*9.,p.y*13.))*.6+noise(vec2(x.y*90.,p.y*30.))*.4);
         turf=mix(h.x,h.y,abs(fract(k)*2.-1.));
       }
-      vec3 night=mix(vec3(.062,.034,.064),vec3(.040,.018,.046),smoothstep(0.,1.6,deep)), day=mix(vec3(.38,.30,.38),vec3(.31,.22,.32),smoothstep(0.,1.6,deep));
+      vec3 night=mix(vec3(${L.groundNight}),vec3(${L.groundNightFar}),smoothstep(0.,1.6,deep)), day=mix(vec3(${L.groundDay}),vec3(${L.groundDayFar}),smoothstep(0.,1.6,deep));
       vec3 c=mix(day,night,uNight)*(.72+.56*turf)*(.86+.42*gust*smoothstep(1.7,0.,deep));
       float pool=exp(-p.x*p.x*.42)*exp(-max(deep+.05,0.)*2.1)*(.55+.45*uStar+uFlash*.4);
       c+=vec3(.62,.40,.17)*pool*(.25+.75*turf)*mix(.35,.62,uNight);                // light from behind spills over the grass
@@ -553,7 +553,7 @@ window.makeScene = function (canvas, reduced) {
 
   /* ---------- input ---------- */
   const eye = U.uEye.value, tilt = { x: 0, y: 0 }, lift = { k: 0 }; let calm = 1, meteorIn = 9;    // calm: 1 while the lanterns float freely, 0 while one is being shown
-  const ptr = { x: 99, y: 99, on: 0 };
+  const ptr = { x: 99, y: 99, on: 0 }, opening = { k: 0, up: 0 };   // k: 1 while the lanterns are behind the numbers on the loading screen, 0 once they are home; up: how far they have drifted
   let yawV = 0, yawBy = 0, spinV = 0, scrollTo = 0, night = -1;
   const api = {
     U, resize, garland, reduced, renderer,
@@ -565,6 +565,23 @@ window.makeScene = function (canvas, reduced) {
     spin(v) { spinV = clamp(spinV + v, -6, 6); },
     scroll(y, v) { scrollTo = y / H * 2.2; U.uVel.value += (clamp(v / 40, -1, 1) - U.uVel.value) * .3; },
     zoom, toWorld,
+    /* The numbers on the loading screen, moved by app.js and then taken away */
+    years() {
+      // every lantern begins lower down and larger, spread over the screen, and rises to its own place by the cross
+      const rank = balls.map((b, i) => i).sort((i, j) => balls[i].p[1] - balls[j].p[1]), long = visW > visH, wide = Math.min(visW, visH * (long ? 1.4 : .9)), low = long ? -.24 : -.36, top = .34;
+      rank.forEach((i, n) => {
+        const b = balls[i], u = (n + .5) / balls.length;
+        b.from = [((n * .618034 + .2) % 1 - .5) * wide * .84, visH * (low + (top - low) * u), -2.6 + 2 * b.s]; b.big = Math.min(2.3, wide * .078 / (b.size * home.s)) * (.72 + .5 * b.s);
+      });
+      const y = window.makeYears(T, scene, U, visW, visH, small, balls, sheets.map(t => t.image));
+      return { U: y.U, opening, remove() { y.remove(); api.endOpening(); } };
+    },
+    /* The midnight finale, moved by goals.js: all the lanterns rise, the view opens out, and gold sparks write the new year */
+    finale() {
+      const y = window.makeYears(T, scene, U, visW, visH, small, balls, sheets.map(t => t.image)), wide = visW > visH, z = wide ? .62 : .74; y.U.uTurn.value = 1; y.U.uLift.value = visH * (wide ? .20 : .13);
+      return { U: y.U, lift, view: { z, x: wide ? -base.x * z : 0, y: visH * (wide ? .11 : -.05) - (home.y + CROSS.top * home.s) * z }, end() { y.remove(); lift.k = 0; } };
+    },
+    endOpening() { opening.k = opening.up = U.uBack.value = 0; U.uPaper.value = U.uTree.value = 1; },
     hold: false,                                       // true while a new wish is being shown: the lanterns stop drifting
     lanterns: balls.length - 1,                         // how many can carry a name
     secret,
@@ -726,9 +743,10 @@ window.makeScene = function (canvas, reduced) {
     const there = wT * show > .002;
     path.visible = there && U.uPath.value > .001; aurora.visible = there && U.uAurora.value > .001;
     land.visible = hill.visible = cross.visible = halo.visible = away.visible = there;
-    for (const b of balls) b.m.visible = there;
+    const early = opening.k > 0;
+    for (const b of balls) b.m.visible = there || early;
     const near = [];
-    if (there) {
+    if (there || early) {
       const span = visH / s + 1.8, roof = (visH / 2 - at.y) / s + .9;   // for the lanterns that all rise together
       balls.forEach(b => {
         v.set(b.p[0] * c + b.p[2] * n, b.p[1], b.p[2] * c - b.p[0] * n);
@@ -738,10 +756,15 @@ window.makeScene = function (canvas, reduced) {
           v.y += calm * (Math.sin(t * (.13 + .12 * ((b.s * 7) % 1)) + q0 * 2.3) * .27 + Math.sin(t * .63 + q0) * .035);
         }
         if (lift.k > 0) { v.y += span * step(lift.k * 1.45 - b.s * .45, 0, 1); if (v.y > roof) v.y -= span; }
-        const room = b.size * (b.lit ? 1.25 : 1); clear(v, room);
+        const room = b.size * (b.lit ? 1.25 : 1), leaving = early ? step(1 - opening.k, b.s * .3, b.s * .3 + .7) : 1; clear(v, room, leaving);
         v.set(v.x * cy + v.z * ny, v.y, v.z * cy - v.x * ny); const depth = v.z;
         near.push({ x: v.x, y: v.y, z: v.z, k: 1 / (toWood(v.x, v.y, v.z) ** 2 + .3), b });
         v.multiplyScalar(s).add(at);
+        let big = 1;
+        if (early) {                                    // each one leaves in its own time, swaying a little as it climbs
+          const q = 1 - step(1 - opening.k, b.s * .3, b.s * .3 + .7), f = b.from; big = 1 + (b.big - 1) * q;
+          v.x += (f[0] - v.x) * q + Math.sin(q * Math.PI) * Math.sin(b.s * 40) * .3; v.y += (f[1] + opening.up * visH * (.05 + .06 * b.s) + (still ? 0 : Math.sin(t * .9 + b.s * 30) * .04) - v.y) * q; v.z += (f[2] - v.z) * q;
+        }
         let born = 1;
         if (b.up) {                                     // from the lake, slowly at first, growing as it comes nearer
           b.up.t += dt / 7.5; const q = step(b.up.t, 0, 1), a = 1 - q, far = 1 + 3.2 * s / CAM; born = .5 + .5 * q + .45 * Math.sin(q * Math.PI);
@@ -754,8 +777,8 @@ window.makeScene = function (canvas, reduced) {
         if (b.hit) { b.hit.t += dt; sw += Math.sin(b.hit.t * 6) * b.hit.a * .5 * Math.exp(-b.hit.t * 1.5); if (b.hit.t > 4) b.hit = null; }
         b.w = [v.x, v.y, v.z];
         v.z += (b.front || 0) * s;
-        const far = clamp(.86 + (b.p[2] * c * cy - b.p[2] * n * ny) * .03, .7, 1), grown = Math.max(1e-4, b.size * s * far * (b.lit ? 1.25 : 1) * (b.grow || 1) * born * step(wT * show, b.s * .4, b.s * .4 + .6));
-        b.m.renderOrder = b.up && b.up.t < .5 ? -1.7 : 3;
+        const far = clamp(.86 + (b.p[2] * c * cy - b.p[2] * n * ny) * .03, .7, 1), grown = Math.max(1e-4, b.size * s * far * (b.lit ? 1.25 : 1) * (b.grow || 1) * born * big * (early ? 1 : step(wT * show, b.s * .4, b.s * .4 + .6)));
+        b.m.renderOrder = b.up && b.up.t < .5 || early && v.z < 0 && v.y > at.y + (CROSS.foot + .6) * s ? -1.7 : 3;   // on the way up, those passing behind the cross are painted before it
         const lx = at.x - v.x, ly = at.y + CROSS.beam * s - v.y, ll = Math.hypot(lx, ly) + 1e-3, f = t * (1.6 + b.s) + q0;
         b.uKey.value.set(lx / ll, ly / ll, U.uLit.value * wT * clamp(1.25 - ll / (4.6 * s), 0, 1) * (.35 + .65 * U.uNight.value));
         b.uFire.value = (still ? 1 : 1 + .055 * Math.sin(f * 2.3) * Math.sin(f * 1.31 + 1) + .035 * Math.sin(f * 5.7) - .10 * Math.pow(Math.max(0, Math.sin(f * .37)), 24)) * (1 + clamp(depth, -4, 0) * .06);
@@ -766,7 +789,7 @@ window.makeScene = function (canvas, reduced) {
     }
     if (there) {
       const g = step(wT, 0, .8);
-      cross.position.set(at.x, at.y - (1 - g) * 2.2 * s, 0); cross.scale.setScalar(Math.max(1e-4, s)); cross.userData.wood.opacity = g * show;
+      cross.position.set(at.x, at.y - (1 - g) * 2.2 * s, 0); cross.scale.setScalar(Math.max(1e-4, s)); cross.userData.wood.opacity = g * show; cross.userData.wood.depthWrite = !early || g * show > .98;   // a cross still fading in must not cut into the lanterns
       cross.rotation.y = yaw + lean();
       const lampK = s * s * wT * show * U.uPaper.value * (.35 + .65 * U.uNight.value), low = near.map(o => ({ x: o.x, k: Math.min(1, Math.exp(-(o.y + 2.6) * 1.15)) * U.uPaper.value * o.b.uFire.value }));
       strongest(near, 3).forEach((o, i) => { lampsOn[i].position.set(at.x + o.x * s, at.y + o.y * s, o.z * s); lampsOn[i].intensity = o.k * 3.2 * lampK * o.b.uFire.value; });
