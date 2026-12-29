@@ -49,6 +49,17 @@ GitHub Pages cannot store anything, so wishes go to a private Google Sheet throu
 
 When it is over, run `node tools/freeze.js easter-2027` before the next change to `shared/`, and raise `VERSION`.
 
+## Handover to other sites
+
+`HANDOVER.md` is the prompt for bringing Paulz's other group sites up to this one. Update it in the same pull request as every change to the site:
+
+- Raise the number and date in "Matches version", and add a line to the top of its log, with anything another site must do besides copying the files.
+- Add new features to "What was added since Christmas 2026", and take out what was removed.
+- Add new names, addresses or pictures that belong to this group to "Change every name".
+- Keep wishes, private details and weaknesses that are not fixed out of it. This repository is public.
+
+`tests/files.js` fails when the handover is behind `VERSION` in `sw.js`.
+
 ## Tests
 
 Every pull request is checked on GitHub (`.github/workflows/tests.yml`). To run the checks on a computer with Node:
@@ -134,6 +145,7 @@ Keep these for a new occasion too:
 | `tools/new-occasion.js`, `tools/freeze.js` | making an occasion's folder, and giving it its own copy when it is over |
 | `tools/preview.js`, `tools/family-preview.html` | the link preview, and its words between occasions |
 | `tests/` | the checks |
+| `HANDOVER.md` | the prompt for updating other sites from this one |
 | `google-sheet/Code.gs` | the script that runs in the Google Sheet |
 
 Libraries in `vendor/`: three.js r160 (MIT) and GSAP 3.15 (GSAP standard licence). Fonts in `fonts/`: Marcellus and Hind (SIL Open Font License, in the same folder).
